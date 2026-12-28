@@ -401,9 +401,22 @@ private fun MoghimiConnectionPage(
     val selectedServer = selectedGroup.rows.firstOrNull { it.guid == uiState.selectedGuid }
         ?: allServerGroup.rows.firstOrNull { it.guid == uiState.selectedGuid }
     val running = uiState.isRunning
+    var serviceStarting by remember { mutableStateOf(false) }
+    val connecting = smartSearching || serviceStarting
+    LaunchedEffect(running) {
+        if (running) serviceStarting = false
+    }
+    LaunchedEffect(serviceStarting) {
+        if (serviceStarting) {
+            // A stalled/failed start must return to the ready state instead of
+            // leaving an endless connecting animation on screen.
+            kotlinx.coroutines.delay(30_000L)
+            serviceStarting = false
+        }
+    }
     val accent = when {
         running -> Color(0xFF5BE7C4)
-        smartSearching -> Color(0xFFFFD56D)
+        connecting -> Color(0xFFFFD56D)
         else -> Color(0xFFA98BFF)
     }
     val measuredPingMillis = (uiState.status as? MainStatus.ConnectionTest)?.result?.delayMillis
@@ -499,7 +512,7 @@ private fun MoghimiConnectionPage(
                     Text(
                         when {
                             running -> "TUNNEL  /  ONLINE"
-                            smartSearching -> "ROUTE SCAN  /  RUNNING"
+                            connecting -> "ROUTE SCAN  /  RUNNING"
                             else -> "TUNNEL  /  STANDBY"
                         },
                         color = accent,
@@ -511,7 +524,7 @@ private fun MoghimiConnectionPage(
                     Text(
                         when {
                             running -> "تونل امن برقرار است"
-                            smartSearching -> "در حال ارزیابی مسیرهای در دسترس"
+                            connecting -> "در حال ارزیابی مسیرهای در دسترس"
                             else -> "موتور اتصال آماده است"
                         },
                         color = Color(0xFFE7E9F5),
@@ -540,7 +553,7 @@ private fun MoghimiConnectionPage(
                         Text(
                             when {
                                 running -> "متصل"
-                                smartSearching -> "در حال اتصال"
+                                connecting -> "در حال اتصال"
                                 else -> "آماده"
                             },
                             color = accent,
@@ -634,11 +647,12 @@ private fun MoghimiConnectionPage(
 
         MoghimiConnectionOrb(
             connected = running,
-            connecting = smartSearching,
+            connecting = connecting,
             onClick = {
                 if (!running && !smartConnectEnabled && selectedServer == null) {
                     onConfigsClick()
                 } else {
+                    if (!running) serviceStarting = true
                     onConnectClick()
                 }
             }
@@ -648,6 +662,7 @@ private fun MoghimiConnectionPage(
             text = when {
                 running -> "اتصال شما برقرار است"
                 smartSearching -> "در حال جست‌وجوی بهترین مسیر"
+                connecting -> "در حال برقراری تونل امن"
                 else -> "برای شروع، هسته اتصال را لمس کن"
             },
             color = if (smartSearching) Color(0xFFFFD56D) else Color(0xFFF5F2FF),
@@ -658,6 +673,7 @@ private fun MoghimiConnectionPage(
             text = when {
                 running -> "برای پایان ارتباط، دکمه مرکزی را لمس کن"
                 smartSearching -> "سرورها در حال سنجش و مقایسه هستند"
+                connecting -> "موتور اتصال در حال آماده‌سازی مسیر است"
                 smartConnectEnabled -> "مناسب‌ترین کانفیگ به‌صورت خودکار انتخاب می‌شود"
                 else -> "ابتدا کانفیگ دلخواهت را از فهرست دستی انتخاب کن"
             },
@@ -880,17 +896,16 @@ private fun MoghimiConnectionOrb(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center
         ) {
-            Text(
-                text = when {
-                    connecting -> "◌"
-                    connected -> "Ⅱ"
-                    else -> "⟶"
-                },
-                color = Color.White,
-                fontSize = 42.sp,
-                fontWeight = FontWeight.Light,
-                modifier = if (connecting) Modifier.graphicsLayer { rotationZ = 0f } else Modifier
-            )
+            if (connecting) {
+                MoghimiConnectingMark()
+            } else {
+                Text(
+                    text = if (connected) "Ⅱ" else "⟶",
+                    color = Color.White,
+                    fontSize = 42.sp,
+                    fontWeight = FontWeight.Light
+                )
+            }
             Spacer(Modifier.height(5.dp))
             Text(
                 text = when {
@@ -915,6 +930,27 @@ private fun MoghimiConnectionOrb(
             )
         }
     }
+}
+
+@Composable
+private fun MoghimiConnectingMark() {
+    val transition = rememberInfiniteTransition(label = "moghimi-connecting-mark")
+    val rotation by transition.animateFloat(
+        initialValue = 0f,
+        targetValue = 360f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(850, easing = LinearEasing),
+            repeatMode = RepeatMode.Restart
+        ),
+        label = "connecting-mark-rotation"
+    )
+    Text(
+        "⟳",
+        color = Color.White,
+        fontSize = 42.sp,
+        fontWeight = FontWeight.Light,
+        modifier = Modifier.graphicsLayer { rotationZ = rotation }
+    )
 }
 
 @Composable
