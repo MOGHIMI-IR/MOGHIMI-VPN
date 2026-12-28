@@ -1577,26 +1577,28 @@ replace_once(
 )
 replace_once(
     pager_file,
-    """                } else {
-                    IconButton(onClick = { actions.share(row.guid, row.profile) }, Modifier.size(36.dp)) {
+    """            } else {
+                IconButton(onClick = { actions.share(row.guid, row.profile) }, Modifier.size(42.dp)) {
+                    Icon(
+                        painterResource(R.drawable.ic_share_24dp),
+                        stringResource(R.string.title_configuration_share),
+                        tint = Color(0xFFADB69C),
+                        modifier = Modifier.size(19.dp)
+                    )
+                }
+                IconButton(onClick = { actions.edit(row.guid, row.profile) }, Modifier.size(42.dp)) {""",
+    """            } else {
+                if (actions.allowShareActions) {
+                    IconButton(onClick = { actions.share(row.guid, row.profile) }, Modifier.size(42.dp)) {
                         Icon(
                             painterResource(R.drawable.ic_share_24dp),
                             stringResource(R.string.title_configuration_share),
-                            Modifier.size(24.dp)
+                            tint = Color(0xFFADB69C),
+                            modifier = Modifier.size(19.dp)
                         )
                     }
-                    IconButton(onClick = { actions.edit(row.guid, row.profile) }, Modifier.size(36.dp)) {""",
-    """                } else {
-                    if (actions.allowShareActions) {
-                        IconButton(onClick = { actions.share(row.guid, row.profile) }, Modifier.size(36.dp)) {
-                            Icon(
-                                painterResource(R.drawable.ic_share_24dp),
-                                stringResource(R.string.title_configuration_share),
-                                Modifier.size(24.dp)
-                            )
-                        }
-                    }
-                    IconButton(onClick = { actions.edit(row.guid, row.profile) }, Modifier.size(36.dp)) {""",
+                }
+                IconButton(onClick = { actions.edit(row.guid, row.profile) }, Modifier.size(42.dp)) {""",
     "hide share shortcut for Moghimi server rows"
 )
 
