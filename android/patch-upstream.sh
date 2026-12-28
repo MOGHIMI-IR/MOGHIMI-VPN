@@ -661,11 +661,14 @@ replace_once(
     """        MainScreen(
             mainViewModel = mainViewModel,
             onAction = { action ->""",
-    """        MainScreen(
+    """        MoghimiRootScreen(
             mainViewModel = mainViewModel,
             onCloudSyncClick = { syncMoghimiConfigs(autoSelect = true, silent = false) },
+            onSmartConnectClick = { onSearching ->
+                connectUsingSmartRoute(onSearching)
+            },
             onAction = { action ->""",
-    "cloud sync callback into screen"
+    "wire custom Moghimi dashboard into the real Activity"
 )
 
 activity = main_activity_file.read_text(encoding="utf-8")
@@ -747,6 +750,87 @@ methods = """    private fun scheduleMoghimiBackgroundSync() {
                 }
             } finally {
                 moghimiSyncRunning = false
+            }
+        }
+    }
+
+    private fun connectUsingSmartRoute(onSearching: (Boolean) -> Unit) {
+        if (mainViewModel.uiState.value.isRunning) {
+            handleFabAction()
+            return
+        }
+
+        val groupId = mainViewModel.uiState.value.selectedGroupId
+        val initialRows = mainViewModel.serverGroupState(groupId).value.rows
+        if (initialRows.isEmpty()) {
+            Toast.makeText(
+                this,
+                "هیچ کانفیگ فعالی برای اتصال پیدا نشد؛ ابتدا کانفیگ‌ها را همگام‌سازی کن.",
+                Toast.LENGTH_LONG
+            ).show()
+            return
+        }
+
+        lifecycleScope.launch {
+            onSearching(true)
+            try {
+                // Use the existing Xray real-ping pipeline, not a UI-only estimate.
+                mainViewModel.onAction(MainAction.TestRealAllServers)
+                val completed = withTimeoutOrNull(30_000L) {
+                    mainViewModel.uiState.first { state -> !state.isTesting }
+                    true
+                } == true
+
+                if (!completed && mainViewModel.uiState.value.isTesting) {
+                    // Stop a stalled bulk test before starting the selected route.
+                    mainViewModel.onAction(MainAction.CancelTesting)
+                    withTimeoutOrNull(2_000L) {
+                        mainViewModel.uiState.first { state -> !state.isTesting }
+                    }
+                }
+
+                val rows = mainViewModel.serverGroupState(groupId).value.rows
+                val bestMeasured = rows
+                    .filter { row -> row.testDelayMillis > 0L }
+                    .minByOrNull { row -> row.testDelayMillis }
+                val currentGuid = mainViewModel.uiState.value.selectedGuid
+                val fallback = rows.firstOrNull { row -> row.guid == currentGuid }
+                    ?: rows.firstOrNull()
+                val selected = bestMeasured ?: fallback
+
+                if (selected == null) {
+                    Toast.makeText(
+                        this@MainActivity,
+                        "هیچ مسیر قابل استفاده‌ای پیدا نشد.",
+                        Toast.LENGTH_LONG
+                    ).show()
+                    return@launch
+                }
+
+                if (selected.guid != currentGuid) {
+                    mainViewModel.updateSelectedGuid(selected.guid)
+                }
+
+                // Keep the search animation alive while Android brings up the VPN service.
+                handleFabAction()
+                withTimeoutOrNull(25_000L) {
+                    mainViewModel.uiState.first { state -> state.isRunning }
+                }
+            } catch (cancelled: kotlinx.coroutines.CancellationException) {
+                throw cancelled
+            } catch (error: Exception) {
+                LogUtil.e(AppConfig.TAG, "Smart route connection failed", error)
+                if (mainViewModel.uiState.value.selectedGuid.isNullOrEmpty()) {
+                    Toast.makeText(
+                        this@MainActivity,
+                        "اتصال هوشمند ناموفق بود؛ یک کانفیگ را دستی انتخاب کن.",
+                        Toast.LENGTH_LONG
+                    ).show()
+                } else {
+                    handleFabAction()
+                }
+            } finally {
+                onSearching(false)
             }
         }
     }
