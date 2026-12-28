@@ -512,7 +512,8 @@ private fun MoghimiConnectionPage(
                     Text(
                         when {
                             running -> "TUNNEL  /  ONLINE"
-                            connecting -> "ROUTE SCAN  /  RUNNING"
+                            smartSearching -> "ROUTE SCAN  /  RUNNING"
+                            connecting -> "TUNNEL  /  STARTING"
                             else -> "TUNNEL  /  STANDBY"
                         },
                         color = accent,
@@ -524,7 +525,8 @@ private fun MoghimiConnectionPage(
                     Text(
                         when {
                             running -> "تونل امن برقرار است"
-                            connecting -> "در حال ارزیابی مسیرهای در دسترس"
+                            smartSearching -> "در حال ارزیابی مسیرهای در دسترس"
+                            connecting -> "در حال برقراری تونل امن"
                             else -> "موتور اتصال آماده است"
                         },
                         color = Color(0xFFE7E9F5),
@@ -909,7 +911,7 @@ private fun MoghimiConnectionOrb(
             Spacer(Modifier.height(5.dp))
             Text(
                 text = when {
-                    connecting -> "در حال جست‌وجو"
+                    connecting -> "در حال اتصال"
                     connected -> "قطع اتصال"
                     else -> "اتصال"
                 },
@@ -920,7 +922,7 @@ private fun MoghimiConnectionOrb(
             Text(
                 text = when {
                     connected -> "ONLINE"
-                    connecting -> "SCANNING"
+                    connecting -> "CONNECTING"
                     else -> "READY"
                 },
                 color = accent,
