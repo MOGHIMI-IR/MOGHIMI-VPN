@@ -363,7 +363,7 @@ private fun MoghimiBottomDock(
         ) {
             MoghimiDockItem(
                 modifier = Modifier.weight(1f),
-                selected = selectedTab == 0,
+                selected = selectedTab == 0 || selectedTab == 1,
                 title = "اتصال",
                 icon = R.drawable.ic_moghimi_tab_connect,
                 onClick = { onSelect(0) }
