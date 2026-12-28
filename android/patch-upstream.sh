@@ -1012,7 +1012,7 @@ private fun ServerListItem(
     }
 }
 """
-pager = pager.slice(0,row_start) + new_server_row + pager.slice(row_end);
+pager = pager[:row_start] + new_server_row + pager[row_end:];
 pager_file.write_text(pager, encoding="utf-8")
 
 # Automatic cloud sync at app launch, manually from toolbar, and periodically in background.
