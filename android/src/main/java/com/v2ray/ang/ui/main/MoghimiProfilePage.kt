@@ -38,6 +38,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -279,7 +280,7 @@ fun MoghimiProfilePage() {
                     }
                 }
 
-                Box(Modifier.fillMaxWidth().height(1.dp).background(MoghimiProfileVisual.strokeSoft))
+                Box(Modifier.fillMaxWidth().height(1.dp).background(MoghimiProfileVisual.lineSoft))
                 Text("اعتبار قابل استفاده", color = MoghimiProfileVisual.muted, fontSize = 10.sp)
                 Row(verticalAlignment = Alignment.Bottom) {
                     Text(
