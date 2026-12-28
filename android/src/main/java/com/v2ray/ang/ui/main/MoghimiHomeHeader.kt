@@ -43,7 +43,7 @@ fun MoghimiHomeHeader(
             .fillMaxWidth()
             .padding(horizontal = 15.dp, vertical = 7.dp)
             .background(ground, RoundedCornerShape(3.dp))
-            .border(1.dp, Color(0xFF35402A), RoundedCornerShape(3.dp))
+            .border(1.dp, Color(0xFF5A6D47), RoundedCornerShape(3.dp))
             .padding(horizontal = 13.dp, vertical = 12.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
