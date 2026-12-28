@@ -146,6 +146,26 @@ dark_scheme = """private val DarkColor = darkColorScheme(
     surfaceContainerHigh = Color(0xFF20281A),
     surfaceContainerHighest = Color(0xFF293322),
 )"""
+theme = theme[:start] + dark_scheme + theme[end:]
+theme = theme.replace(
+    'MmkvManager.decodeSettingsString(AppConfig.PREF_UI_MODE_NIGHT, "0") ?: "0"',
+    'MmkvManager.decodeSettingsString(AppConfig.PREF_UI_MODE_NIGHT, "2") ?: "2"'
+)
+theme = theme.replace(
+    "MmkvManager.decodeSettingsBool(AppConfig.PREF_DYNAMIC_COLOR, true)",
+    "MmkvManager.decodeSettingsBool(AppConfig.PREF_DYNAMIC_COLOR, false)"
+)
+theme = theme.replace("val colorPing = Color(0xFF009966)", "val colorPing = Color(0xFF7DE4C2)")
+theme = theme.replace("val colorPingRed = Color(0xFFFF0099)", "val colorPingRed = Color(0xFFFF7569)")
+theme = theme.replace("val colorConfigType = Color(0xFFf97910)", "val colorConfigType = Color(0xFFC8FF38)")
+theme = theme.replace("val colorFabActive = Color(0xFFf97910)", "val colorFabActive = Color(0xFFC8FF38)")
+theme = theme.replace("val dividerColorDark = Color(0xFF424242)", "val dividerColorDark = Color(0xFF5A6D47)")
+
+font_imports = """import androidx.compose.material3.Typography
+import androidx.compose.ui.text.font.Font
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
+"""
 if "import androidx.compose.ui.text.font.FontFamily" not in theme:
     theme = theme.replace(
         "import androidx.compose.material3.MaterialTheme\n",
