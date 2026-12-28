@@ -6,25 +6,31 @@ import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.widget.Toast
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Button
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -37,6 +43,14 @@ private const val MOGHIMI_APP_REPOSITORY = "https://github.com/MOGHIMI-IR/MOGHIM
 private const val MOGHIMI_BOT_REPOSITORY = "https://github.com/MOGHIMI-IR/bot-telegram_moghimi"
 private const val GITHUB_STAR_GUIDE =
     "https://github.com/MOGHIMI-IR/MOGHIMI-VPN/blob/main/docs/STAR_GUIDE_FA.md"
+
+private val SupportVoid = Color(0xFF090C08)
+private val SupportPanel = Color(0xFF171D12)
+private val SupportRaised = Color(0xFF20281A)
+private val SupportLine = Color(0xFF35402A)
+private val SupportLime = Color(0xFFC8FF38)
+private val SupportText = Color(0xFFF2F4EB)
+private val SupportMuted = Color(0xFFADB69C)
 
 private fun copySupportCard(context: Context) {
     val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
@@ -56,72 +70,116 @@ private fun openSupportLink(context: Context, url: String) {
 fun MoghimiSupportSettingsSection() {
     val context = LocalContext.current
 
-    Card(
-        modifier = Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 20.dp),
-        shape = RoundedCornerShape(20.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
-        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .background(SupportPanel, RoundedCornerShape(3.dp))
+            .border(1.dp, SupportLine, RoundedCornerShape(3.dp))
+            .padding(15.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
-        Column(
-            modifier = Modifier.padding(18.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp)
+        Text(
+            "SUPPORT / PROJECT SIGNAL",
+            color = SupportLime,
+            fontSize = 9.sp,
+            fontWeight = FontWeight.Black,
+            letterSpacing = 1.3.sp
+        )
+        Text(
+            "پشتیبانی از توسعه",
+            color = SupportText,
+            fontSize = 16.sp,
+            fontWeight = FontWeight.Black
+        )
+        Text(
+            "با کمک مالی یا یک ستاره در GitHub، به ادامهٔ توسعه و نگهداری برنامه کمک می‌کنی.",
+            color = SupportMuted,
+            fontSize = 11.sp,
+            lineHeight = 17.sp
+        )
+        Text("شماره کارت", color = SupportMuted, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+        Surface(
+            modifier = Modifier.fillMaxWidth().clickable { copySupportCard(context) },
+            shape = RoundedCornerShape(2.dp),
+            color = SupportRaised,
+            border = BorderStroke(1.dp, SupportLine)
         ) {
-            Text(
-                "حمایت از مقیمی V2Ray",
-                color = MaterialTheme.colorScheme.onSurface,
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.ExtraBold
-            )
-            Text(
-                "با کمک مالی یا یک ستاره در GitHub، به ادامهٔ توسعه و نگهداری برنامه کمک می‌کنی.",
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                style = MaterialTheme.typography.bodySmall
-            )
-            Text("شماره کارت", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp)
-            Surface(
-                modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(13.dp),
-                color = MaterialTheme.colorScheme.surfaceContainerHigh
+            Row(
+                modifier = Modifier.padding(horizontal = 13.dp, vertical = 13.dp),
+                verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
                     MOGHIMI_SUPPORT_CARD,
-                    modifier = Modifier.padding(14.dp),
-                    color = MaterialTheme.colorScheme.onSurface,
-                    fontSize = 18.sp,
-                    fontWeight = FontWeight.Bold
+                    modifier = Modifier.weight(1f),
+                    color = SupportText,
+                    fontSize = 17.sp,
+                    fontWeight = FontWeight.Black
                 )
-            }
-            Button(onClick = { copySupportCard(context) }, modifier = Modifier.fillMaxWidth()) {
-                Text("کپی شماره کارت")
-            }
-            OutlinedButton(
-                onClick = { openSupportLink(context, MOGHIMI_APP_REPOSITORY) },
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Text("⭐ رفتن به مخزن و ثبت ستاره")
-            }
-            OutlinedButton(
-                onClick = { openSupportLink(context, GITHUB_STAR_GUIDE) },
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Text("آموزش فارسی ستاره‌دادن")
-            }
-            TextButton(
-                onClick = { openSupportLink(context, MOGHIMI_APP_REPOSITORY) },
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Text("مشاهدهٔ مخزن برنامه")
-            }
-            TextButton(
-                onClick = { openSupportLink(context, MOGHIMI_BOT_REPOSITORY) },
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Text("مشاهدهٔ مخزن بات تلگرام")
+                Text("COPY", color = SupportLime, fontSize = 9.sp, fontWeight = FontWeight.Black)
             }
         }
+        SupportAction(
+            label = "کپی شماره کارت",
+            code = "COPY",
+            onClick = { copySupportCard(context) },
+            primary = true
+        )
+        SupportAction(
+            label = "رفتن به مخزن و ثبت ستاره",
+            code = "GITHUB",
+            onClick = { openSupportLink(context, MOGHIMI_APP_REPOSITORY) }
+        )
+        SupportAction(
+            label = "آموزش فارسی ستاره‌دادن",
+            code = "GUIDE",
+            onClick = { openSupportLink(context, GITHUB_STAR_GUIDE) }
+        )
+        SupportAction(
+            label = "مشاهدهٔ مخزن برنامه",
+            code = "SOURCE",
+            onClick = { openSupportLink(context, MOGHIMI_APP_REPOSITORY) }
+        )
+        SupportAction(
+            label = "مشاهدهٔ مخزن بات تلگرام",
+            code = "BOT",
+            onClick = { openSupportLink(context, MOGHIMI_BOT_REPOSITORY) }
+        )
     }
 }
 
+@Composable
+private fun SupportAction(
+    label: String,
+    code: String,
+    onClick: () -> Unit,
+    primary: Boolean = false
+) {
+    Surface(
+        modifier = Modifier.fillMaxWidth().height(48.dp).clickable(onClick = onClick),
+        color = if (primary) SupportLime else SupportRaised,
+        shape = RoundedCornerShape(2.dp),
+        border = BorderStroke(1.dp, if (primary) SupportLime else SupportLine)
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(
+                label,
+                modifier = Modifier.weight(1f),
+                color = if (primary) SupportVoid else SupportText,
+                fontSize = 12.sp,
+                fontWeight = FontWeight.Bold
+            )
+            Text(
+                code,
+                color = if (primary) SupportVoid else SupportLime,
+                fontSize = 9.sp,
+                fontWeight = FontWeight.Black
+            )
+        }
+    }
+}
 
 @Composable
 fun MoghimiForcedUpdateDialog() {
@@ -132,24 +190,41 @@ fun MoghimiForcedUpdateDialog() {
 
     AlertDialog(
         onDismissRequest = { },
-        title = { Text("به‌روزرسانی اجباری", fontWeight = FontWeight.ExtraBold) },
+        title = {
+            Text("به‌روزرسانی اجباری", color = SupportText, fontWeight = FontWeight.Black)
+        },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(9.dp)) {
                 Text(
-                    "نسخهٔ ${license.latestVersionName ?: "جدید"} منتشر شده است. برای ادامهٔ استفاده از VPN باید برنامه را به‌روزرسانی کنی."
+                    "نسخهٔ " + (license.latestVersionName ?: "جدید") +
+                        " منتشر شده است. برای ادامهٔ استفاده از VPN باید برنامه را به‌روزرسانی کنی.",
+                    color = SupportText
                 )
-                Text("دانلود مستقیم از سرور Supabase:", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp)
-                Text(downloadUrl, color = MaterialTheme.colorScheme.primary, fontSize = 11.sp)
+                Text(
+                    "DOWNLOAD ENDPOINT",
+                    color = SupportLime,
+                    fontSize = 9.sp,
+                    fontWeight = FontWeight.Black
+                )
+                Text(downloadUrl, color = SupportMuted, fontSize = 10.sp)
                 license.releaseNotes?.takeIf { it.isNotBlank() }?.let {
-                    Text(it, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp)
+                    Text(it, color = SupportMuted, fontSize = 11.sp)
                 }
             }
         },
         confirmButton = {
-            Button(onClick = { openSupportLink(context, downloadUrl) }) {
-                Text("دانلود نسخهٔ جدید")
+            Button(
+                onClick = { openSupportLink(context, downloadUrl) },
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = SupportLime,
+                    contentColor = SupportVoid
+                )
+            ) {
+                Text("دانلود نسخهٔ جدید", fontWeight = FontWeight.Black)
             }
         },
-        containerColor = MaterialTheme.colorScheme.surface
+        containerColor = SupportPanel,
+        titleContentColor = SupportText,
+        textContentColor = SupportMuted
     )
 }
