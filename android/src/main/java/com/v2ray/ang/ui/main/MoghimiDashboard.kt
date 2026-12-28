@@ -54,6 +54,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
@@ -1368,9 +1369,9 @@ private fun MoghimiConnectionOrb(
                 scaleX = orbScale
                 scaleY = orbScale
                 // Restrained perspective adds physical depth without a heavy 3D runtime.
-                rotationX = 4.5f
-                rotationY = -2.0f
-                cameraDistance = 18f * density
+                rotationX = 8.0f
+                rotationY = -3.2f
+                cameraDistance = 15f * density
             },
         contentAlignment = Alignment.Center
     ) {
@@ -1391,12 +1392,50 @@ private fun MoghimiConnectionOrb(
                 .background(
                     Brush.radialGradient(
                         colors = when {
-                            connected -> listOf(Color(0xFF1C4E4C), Color(0xFF102738), Color(0xFF0D1528))
-                            connecting -> listOf(Color(0xFF51401D), Color(0xFF25243A), Color(0xFF10172B))
-                            else -> listOf(Color(0xFF3B2E68), Color(0xFF202442), Color(0xFF0D1528))
+                            connected -> listOf(Color(0xFF2C766A), Color(0xFF17384A), Color(0xFF0D1528))
+                            connecting -> listOf(Color(0xFF75602B), Color(0xFF302B46), Color(0xFF10172B))
+                            else -> listOf(Color(0xFF5A448B), Color(0xFF292C52), Color(0xFF0D1528))
                         }
                     )
                 )
+                .drawBehind {
+                    // Layered specular light and a lower reflected shadow make the
+                    // center read like a glass-and-metal lens rather than a flat disc.
+                    drawOval(
+                        brush = Brush.radialGradient(
+                            colors = listOf(
+                                Color.White.copy(alpha = 0.28f),
+                                Color(0xFFB5A2FF).copy(alpha = 0.08f),
+                                Color.Transparent
+                            ),
+                            center = Offset(size.width * 0.29f, size.height * 0.19f),
+                            radius = size.width * 0.72f
+                        ),
+                        topLeft = Offset(size.width * 0.10f, size.height * 0.04f),
+                        size = Size(size.width * 0.62f, size.height * 0.35f)
+                    )
+                    drawOval(
+                        brush = Brush.radialGradient(
+                            colors = listOf(
+                                Color(0xFF050A17).copy(alpha = 0.32f),
+                                Color.Transparent
+                            ),
+                            center = Offset(size.width * 0.72f, size.height * 0.88f),
+                            radius = size.width * 0.55f
+                        ),
+                        topLeft = Offset(size.width * 0.28f, size.height * 0.65f),
+                        size = Size(size.width * 0.68f, size.height * 0.31f)
+                    )
+                    drawArc(
+                        color = Color.White.copy(alpha = 0.10f),
+                        startAngle = 198f,
+                        sweepAngle = 112f,
+                        useCenter = false,
+                        topLeft = Offset(size.width * 0.11f, size.height * 0.11f),
+                        size = Size(size.width * 0.78f, size.height * 0.78f),
+                        style = Stroke(width = 1.1.dp.toPx(), cap = StrokeCap.Round)
+                    )
+                }
                 .border(1.7.dp, accent.copy(alpha = 0.92f), CircleShape)
                 .clickable(
                     enabled = !connecting,
@@ -1556,6 +1595,46 @@ private fun MoghimiOrbAnimatedRings(
                 style = Stroke(width = 3.dp.toPx(), cap = StrokeCap.Round)
             )
         }
+        // Two independently orbiting signal nodes add motion depth without
+        // introducing additional scene objects or a heavy 3D renderer.
+        val orbitA = rotation * 0.0174533f + 0.55f
+        val nodeA = Offset(
+            center.x + kotlin.math.cos(orbitA) * radius * 1.12f,
+            center.y + kotlin.math.sin(orbitA) * radius * 0.78f
+        )
+        drawCircle(
+            brush = Brush.radialGradient(
+                listOf(accent.copy(alpha = 0.50f), Color.Transparent),
+                center = nodeA,
+                radius = 15.dp.toPx()
+            ),
+            radius = 15.dp.toPx(),
+            center = nodeA
+        )
+        drawCircle(
+            color = Color.White.copy(alpha = 0.96f),
+            radius = 2.4.dp.toPx(),
+            center = nodeA
+        )
+        val orbitB = -rotation * 0.0105f + 2.4f
+        val nodeB = Offset(
+            center.x + kotlin.math.cos(orbitB) * radius * 0.86f,
+            center.y + kotlin.math.sin(orbitB) * radius * 0.62f
+        )
+        drawCircle(
+            brush = Brush.radialGradient(
+                listOf(secondary.copy(alpha = 0.42f), Color.Transparent),
+                center = nodeB,
+                radius = 11.dp.toPx()
+            ),
+            radius = 11.dp.toPx(),
+            center = nodeB
+        )
+        drawCircle(
+            color = secondary,
+            radius = 1.9.dp.toPx(),
+            center = nodeB
+        )
     }
 }
 
