@@ -2,7 +2,7 @@ name: Build Moghimi V2Ray APK
 
 on:
   push:
-    branches: [main, redesign/neon-signal-v3]
+    branches: [main]
     paths:
       - "android/**"
       - ".gitmodules"
