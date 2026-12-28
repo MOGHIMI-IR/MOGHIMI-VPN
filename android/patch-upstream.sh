@@ -1849,6 +1849,7 @@ replace_once(
 # Apply the Moghimi Studio design system to every Compose Activity, including
 # subscription, routing, app-proxy, server-editor and advanced-settings screens.
 theme_file = java / "ui/compose/Theme.kt"
+app = project / "app"
 theme = theme_file.read_text(encoding="utf-8")
 studio_dark = """private val DarkColor = darkColorScheme(
     primary = Color(0xFFB7A2FF),
