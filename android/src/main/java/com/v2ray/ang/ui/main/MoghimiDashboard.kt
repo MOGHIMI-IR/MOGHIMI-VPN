@@ -347,39 +347,34 @@ private fun MoghimiStudioHeader(
 
         Spacer(Modifier.height(15.dp))
         Row(
-            modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState())
-                .padding(horizontal = 12.dp),
-            horizontalArrangement = Arrangement.spacedBy(5.dp)
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 9.dp),
+            horizontalArrangement = Arrangement.spacedBy(3.dp)
         ) {
             studioTabs.forEachIndexed { index, tab ->
                 val selected = currentPage == index
                 Column(
                     modifier = Modifier
-                        .width(72.dp)
+                        .weight(1f)
                         .clip(RoundedCornerShape(12.dp))
                         .clickable(role = Role.Tab) { onSelectPage(index) }
                         .background(if (selected) MoghimiStudio.panelHigh else Color.Transparent)
-                        .padding(vertical = 8.dp, horizontal = 7.dp),
+                        .padding(vertical = 8.dp, horizontal = 3.dp),
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
-                    Text(
-                        tab.code,
-                        color = if (selected) MoghimiStudio.violet else MoghimiStudio.faint,
-                        fontSize = 7.sp,
-                        fontWeight = FontWeight.Black,
-                        letterSpacing = 1.sp
-                    )
-                    Spacer(Modifier.height(3.dp))
+                    StudioTabGlyph(index = index, active = selected)
+                    Spacer(Modifier.height(4.dp))
                     Text(
                         tab.label,
                         color = if (selected) MoghimiStudio.text else MoghimiStudio.muted,
-                        fontSize = 11.sp,
-                        fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium
+                        fontSize = 10.sp,
+                        fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
                     )
                     Spacer(Modifier.height(5.dp))
                     Box(
                         Modifier
-                            .width(if (selected) 28.dp else 8.dp)
+                            .width(if (selected) 22.dp else 5.dp)
                             .height(2.dp)
                             .clip(CircleShape)
                             .background(if (selected) MoghimiStudio.violet else MoghimiStudio.stroke)
@@ -406,6 +401,80 @@ private fun MoghimiStudioHeader(
             )
             Spacer(Modifier.weight(1f))
             Text("ANDROID  /  ARM64", color = MoghimiStudio.faint, fontSize = 8.sp, letterSpacing = 1.sp)
+        }
+    }
+}
+
+@Composable
+private fun StudioTabGlyph(index: Int, active: Boolean) {
+    val tint = if (active) MoghimiStudio.violet else MoghimiStudio.faint
+    Canvas(Modifier.size(18.dp)) {
+        val w = size.width
+        val h = size.height
+        val stroke = Stroke(width = 1.65.dp.toPx())
+        val path = Path()
+        when (index) {
+            0 -> {
+                path.moveTo(w * 0.12f, h * 0.46f)
+                path.lineTo(w * 0.50f, h * 0.13f)
+                path.lineTo(w * 0.88f, h * 0.46f)
+                path.lineTo(w * 0.79f, h * 0.46f)
+                path.lineTo(w * 0.79f, h * 0.88f)
+                path.lineTo(w * 0.21f, h * 0.88f)
+                path.lineTo(w * 0.21f, h * 0.46f)
+                path.close()
+                drawPath(path, tint, style = stroke)
+                drawLine(tint, Offset(w * 0.43f, h * 0.88f), Offset(w * 0.43f, h * 0.63f), strokeWidth = stroke.width)
+                drawLine(tint, Offset(w * 0.57f, h * 0.88f), Offset(w * 0.57f, h * 0.63f), strokeWidth = stroke.width)
+            }
+            1 -> {
+                val a = Offset(w * 0.20f, h * 0.70f)
+                val b = Offset(w * 0.50f, h * 0.22f)
+                val d = Offset(w * 0.82f, h * 0.62f)
+                drawLine(tint, a, b, strokeWidth = stroke.width)
+                drawLine(tint, b, d, strokeWidth = stroke.width)
+                drawCircle(tint, radius = w * 0.13f, center = a, style = stroke)
+                drawCircle(tint, radius = w * 0.13f, center = b, style = stroke)
+                drawCircle(tint, radius = w * 0.13f, center = d, style = stroke)
+            }
+            2 -> {
+                drawCircle(tint, radius = w * 0.17f, center = Offset(w * 0.5f, h * 0.30f), style = stroke)
+                path.moveTo(w * 0.17f, h * 0.88f)
+                path.cubicTo(w * 0.18f, h * 0.62f, w * 0.35f, h * 0.53f, w * 0.50f, h * 0.53f)
+                path.cubicTo(w * 0.66f, h * 0.53f, w * 0.83f, h * 0.62f, w * 0.84f, h * 0.88f)
+                drawPath(path, tint, style = stroke)
+            }
+            3 -> {
+                val ys = listOf(0.25f, 0.50f, 0.75f)
+                val knobs = listOf(0.34f, 0.68f, 0.46f)
+                ys.forEachIndexed { i, y ->
+                    drawLine(
+                        tint,
+                        Offset(w * 0.14f, h * y),
+                        Offset(w * 0.86f, h * y),
+                        strokeWidth = stroke.width
+                    )
+                    drawCircle(
+                        MoghimiStudio.background,
+                        radius = w * 0.10f,
+                        center = Offset(w * knobs[i], h * y)
+                    )
+                    drawCircle(
+                        tint,
+                        radius = w * 0.10f,
+                        center = Offset(w * knobs[i], h * y),
+                        style = stroke
+                    )
+                }
+            }
+            else -> {
+                drawCircle(tint, radius = w * 0.42f, center = Offset(w * 0.5f, h * 0.5f), style = stroke)
+                path.moveTo(w * 0.38f, h * 0.36f)
+                path.cubicTo(w * 0.40f, h * 0.18f, w * 0.70f, h * 0.22f, w * 0.70f, h * 0.41f)
+                path.cubicTo(w * 0.70f, h * 0.54f, w * 0.50f, h * 0.54f, w * 0.50f, h * 0.70f)
+                drawPath(path, tint, style = stroke)
+                drawCircle(tint, radius = w * 0.045f, center = Offset(w * 0.5f, h * 0.82f))
+            }
         }
     }
 }
