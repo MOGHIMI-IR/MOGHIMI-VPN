@@ -401,18 +401,14 @@ fun MoghimiProfilePage() {
                 )
                 OutlinedTextField(
                     value = activationCode,
-                    onValueChange = {
-                        activationCode = it.uppercase()
-                            .filter { c -> c in 'A'..'F' || c in '0'..'9' }
-                            .take(64)
-                    },
+                    onValueChange = { activationCode = it.take(128) },
                     modifier = Modifier.fillMaxWidth().height(76.dp),
                     label = { Text("کد فعال‌سازی") },
-                    placeholder = { Text("کد ۳۲ تا ۶۴ کاراکتری") },
+                    placeholder = { Text("کد دریافتی از بات تلگرام") },
                     textStyle = MaterialTheme.typography.titleLarge.copy(letterSpacing = 2.sp),
                     keyboardOptions = KeyboardOptions(
                         keyboardType = KeyboardType.Ascii,
-                        capitalization = KeyboardCapitalization.Characters,
+                        capitalization = KeyboardCapitalization.None,
                         autoCorrect = false
                     ),
                     minLines = 2,
@@ -438,7 +434,7 @@ fun MoghimiProfilePage() {
                         }
                     },
                     modifier = Modifier.fillMaxWidth().height(50.dp),
-                    enabled = !busy && activationCode.length >= 32,
+                    enabled = !busy && activationCode.isNotBlank(),
                     colors = ButtonDefaults.buttonColors(
                         containerColor = MoghimiProfileVisual.violet,
                         contentColor = Color(0xFF171322)
