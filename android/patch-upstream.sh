@@ -1888,7 +1888,7 @@ studio_dark = """private val DarkColor = darkColorScheme(
 )"""
 import re
 theme, dark_count = re.subn(
-    r"private val DarkColor = darkColorScheme\\([\\s\\S]*?\\n\\)",
+    r"private val DarkColor = darkColorScheme\([\s\S]*?\n\)",
     lambda _: studio_dark,
     theme,
     count=1
@@ -1896,7 +1896,7 @@ theme, dark_count = re.subn(
 if dark_count != 1:
     raise SystemExit("Could not replace the global dark Material color scheme")
 theme, default_count = re.subn(
-    r"darkTheme: Boolean = resolveDarkTheme\\(\\)",
+    r"darkTheme: Boolean = resolveDarkTheme\(\)",
     "darkTheme: Boolean = true",
     theme,
     count=1
@@ -1904,7 +1904,7 @@ theme, default_count = re.subn(
 if default_count != 1:
     raise SystemExit("Could not set the Studio dark appearance as the default")
 theme, scheme_count = re.subn(
-    r"    val colorScheme = when \\{[\\s\\S]*?\\n    \\}\\n    val snackbarController",
+    r"    val colorScheme = when \{[\s\S]*?\n    \}\n    val snackbarController",
     "    val colorScheme = DarkColor\\n    val snackbarController",
     theme,
     count=1
