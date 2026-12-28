@@ -634,81 +634,14 @@ private fun MoghimiConnectionPage(
 
         Spacer(Modifier.height(12.dp))
 
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(10.dp)
-        ) {
-            Surface(
-                modifier = Modifier
-                    .weight(1f)
-                    .clip(RoundedCornerShape(18.dp))
-                    .clickable { onSmartConnectChange(true) },
-                shape = RoundedCornerShape(18.dp),
-                color = if (smartConnectEnabled) Color(0xFF29204A) else Color(0xFF11182B),
-                border = androidx.compose.foundation.BorderStroke(
-                    1.dp,
-                    if (smartConnectEnabled) Color(0xFFB79CFF) else Color.White.copy(alpha = 0.08f)
-                )
-            ) {
-                Column(Modifier.padding(horizontal = 14.dp, vertical = 13.dp)) {
-                    Text(
-                        "✦  SMART ROUTE",
-                        color = if (smartConnectEnabled) Color(0xFFD9C9FF) else Color(0xFF8F9AB5),
-                        fontSize = 11.sp,
-                        fontWeight = FontWeight.ExtraBold,
-                        letterSpacing = 0.5.sp
-                    )
-                    Spacer(Modifier.height(5.dp))
-                    Text(
-                        "اتصال هوشمند",
-                        color = Color(0xFFF2F0FF),
-                        fontSize = 13.sp,
-                        fontWeight = FontWeight.Bold
-                    )
-                    Text(
-                        "انتخاب خودکار بهترین پینگ",
-                        color = Color(0xFF9CA9C4),
-                        fontSize = 11.sp
-                    )
-                }
+        MoghimiRouteModeSelector(
+            smartSelected = smartConnectEnabled,
+            onSmartClick = { onSmartConnectChange(true) },
+            onManualClick = {
+                onSmartConnectChange(false)
+                onConfigsClick()
             }
-            Surface(
-                modifier = Modifier
-                    .weight(1f)
-                    .clip(RoundedCornerShape(18.dp))
-                    .clickable {
-                        onSmartConnectChange(false)
-                        onConfigsClick()
-                    },
-                shape = RoundedCornerShape(18.dp),
-                color = Color(0xFF11182B),
-                border = androidx.compose.foundation.BorderStroke(
-                    1.dp, Color(0xFF59E5DA).copy(alpha = 0.30f)
-                )
-            ) {
-                Column(Modifier.padding(horizontal = 14.dp, vertical = 13.dp)) {
-                    Text(
-                        "⌘  MANUAL ROUTE",
-                        color = Color(0xFF70E8DE),
-                        fontSize = 11.sp,
-                        fontWeight = FontWeight.ExtraBold,
-                        letterSpacing = 0.5.sp
-                    )
-                    Spacer(Modifier.height(5.dp))
-                    Text(
-                        "انتخاب دستی",
-                        color = Color(0xFFF2F0FF),
-                        fontSize = 13.sp,
-                        fontWeight = FontWeight.Bold
-                    )
-                    Text(
-                        "نمایش فهرست کانفیگ‌ها",
-                        color = Color(0xFF9CA9C4),
-                        fontSize = 11.sp
-                    )
-                }
-            }
-        }
+        )
 
         Spacer(Modifier.height(3.dp))
 
@@ -899,6 +832,151 @@ private fun MoghimiConnectionPage(
             letterSpacing = 1.1.sp
         )
         Spacer(Modifier.height(8.dp))
+    }
+}
+
+@Composable
+private fun MoghimiRouteModeSelector(
+    smartSelected: Boolean,
+    onSmartClick: () -> Unit,
+    onManualClick: () -> Unit
+) {
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(22.dp),
+        color = Color(0xFF0D1528),
+        border = androidx.compose.foundation.BorderStroke(
+            1.dp, Color(0xFF9BACD2).copy(alpha = 0.18f)
+        ),
+        shadowElevation = 12.dp
+    ) {
+        Row(
+            modifier = Modifier
+                .background(
+                    Brush.linearGradient(
+                        listOf(Color(0xFF17243D), Color(0xFF11182C), Color(0xFF1A1D38))
+                    )
+                )
+                .padding(5.dp),
+            horizontalArrangement = Arrangement.spacedBy(5.dp)
+        ) {
+            MoghimiRouteModeSegment(
+                modifier = Modifier.weight(1f),
+                selected = smartSelected,
+                glyph = "✦",
+                title = "اتصال هوشمند",
+                subtitle = "بهترین مسیر با پینگ واقعی",
+                english = "SMART ROUTE",
+                onClick = onSmartClick
+            )
+            MoghimiRouteModeSegment(
+                modifier = Modifier.weight(1f),
+                selected = !smartSelected,
+                glyph = "⌘",
+                title = "انتخاب دستی",
+                subtitle = "فهرست کانفیگ‌ها",
+                english = "MANUAL ROUTE",
+                onClick = onManualClick
+            )
+        }
+    }
+}
+
+@Composable
+private fun MoghimiRouteModeSegment(
+    modifier: Modifier,
+    selected: Boolean,
+    glyph: String,
+    title: String,
+    subtitle: String,
+    english: String,
+    onClick: () -> Unit
+) {
+    val backgroundColor by animateColorAsState(
+        targetValue = if (selected) Color(0xFF33295B) else Color(0xFF0F182B),
+        animationSpec = tween(260, easing = FastOutSlowInEasing),
+        label = "route-mode-background-" + english
+    )
+    val glowScale by animateFloatAsState(
+        targetValue = if (selected) 1f else 0.985f,
+        animationSpec = tween(260, easing = FastOutSlowInEasing),
+        label = "route-mode-scale-" + english
+    )
+    Surface(
+        modifier = modifier
+            .height(77.dp)
+            .graphicsLayer {
+                scaleX = glowScale
+                scaleY = glowScale
+                cameraDistance = 18f * density
+            }
+            .clip(RoundedCornerShape(17.dp))
+            .clickable(onClick = onClick),
+        color = backgroundColor,
+        shape = RoundedCornerShape(17.dp),
+        border = if (selected) androidx.compose.foundation.BorderStroke(
+            1.dp, Color(0xFFB7A1FF).copy(alpha = 0.52f)
+        ) else androidx.compose.foundation.BorderStroke(
+            1.dp, Color.White.copy(alpha = 0.045f)
+        ),
+        shadowElevation = if (selected) 8.dp else 0.dp
+    ) {
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(
+                    if (selected) {
+                        Brush.linearGradient(
+                            listOf(
+                                Color(0xFF44326F).copy(alpha = 0.56f),
+                                Color(0xFF233B4B).copy(alpha = 0.44f)
+                            )
+                        )
+                    } else {
+                        Brush.linearGradient(
+                            listOf(Color(0xFF11192C), Color(0xFF0F182A))
+                        )
+                    }
+                )
+                .padding(horizontal = 11.dp, vertical = 10.dp)
+        ) {
+            Column(
+                modifier = Modifier.fillMaxSize(),
+                verticalArrangement = Arrangement.Center
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    Text(
+                        glyph,
+                        color = if (selected) Color(0xFFBFAAFF) else Color(0xFF78E8DF),
+                        fontSize = 14.sp,
+                        fontWeight = FontWeight.Black
+                    )
+                    Text(
+                        english,
+                        color = if (selected) Color(0xFFD8CCFF) else Color(0xFF7BE8DE),
+                        fontSize = 8.sp,
+                        fontWeight = FontWeight.ExtraBold,
+                        letterSpacing = 0.7.sp
+                    )
+                }
+                Spacer(Modifier.height(4.dp))
+                Text(
+                    title,
+                    color = Color(0xFFF2F0FF),
+                    fontSize = 13.sp,
+                    fontWeight = FontWeight.ExtraBold
+                )
+                Text(
+                    subtitle,
+                    color = Color(0xFFA8B5D0),
+                    fontSize = 9.sp,
+                    fontWeight = FontWeight.Medium
+                )
+            }
+        }
     }
 }
 
