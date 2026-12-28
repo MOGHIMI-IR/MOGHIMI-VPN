@@ -908,7 +908,6 @@ private fun protocolTint(protocol: String): Color = when (protocol.uppercase()) 
     else -> MoghimiStudio.violet
 }
 
-@Composable
 private fun protocolGlyph(protocol: String): String = when (protocol.uppercase().replace("-", "").replace("_", "")) {
     "VLESS" -> "V"
     "VMESS" -> "M"
@@ -1031,7 +1030,6 @@ private fun StudioRouteArtwork(
 }
 
 
-@Composable
 @Composable
 private fun MoghimiConnectedOverlay(
     serverName: String,
@@ -1170,7 +1168,6 @@ private fun StudioModeChip(
     }
 }
 
-@Composable
 @Composable
 private fun StudioPingMetric(
     modifier: Modifier,
