@@ -1000,19 +1000,19 @@ private fun MoghimiStudioRoutes(
             title = { Text("افزودن مسیر جدید", color = MoghimiStudio.text, fontWeight = FontWeight.Black) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                    StudioDialogAction("واردکردن از کلیپ‌بورد", "LINK", MoghimiStudio) {
+                    StudioDialogAction("واردکردن از کلیپ‌بورد", "LINK") {
                         showImport = false
                         onAction(MainAction.ImportClipboard)
                     }
-                    StudioDialogAction("اسکن کد QR", "QR", MoghimiStudio) {
+                    StudioDialogAction("اسکن کد QR", "QR") {
                         showImport = false
                         onAction(MainAction.ImportQRcode)
                     }
-                    StudioDialogAction("خواندن فایل", "FILE", MoghimiStudio) {
+                    StudioDialogAction("خواندن فایل", "FILE") {
                         showImport = false
                         onAction(MainAction.ImportConfigLocal)
                     }
-                    StudioDialogAction("ساخت پروفایل دستی", "MANUAL", MoghimiStudio) {
+                    StudioDialogAction("ساخت پروفایل دستی", "MANUAL") {
                         showImport = false
                         onAction(MainAction.ImportManually(EConfigType.VLESS.value))
                     }
@@ -1222,7 +1222,6 @@ private fun StudioActionPill(
 private fun StudioDialogAction(
     label: String,
     code: String,
-    palette: MoghimiStudio,
     destructive: Boolean = false,
     onClick: () -> Unit
 ) {
