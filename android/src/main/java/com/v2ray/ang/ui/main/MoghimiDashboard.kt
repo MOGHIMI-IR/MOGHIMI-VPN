@@ -236,7 +236,7 @@ fun MoghimiRootScreen(
                                         Text(
                                             "فهرست کانفیگ‌ها فقط در این حالت نمایش داده می‌شود",
                                             color = Color(0xFF9AA9C5),
-                                            fontSize = 10.sp
+                                            fontSize = 12.sp
                                         )
                                     }
                                     Surface(
@@ -251,9 +251,9 @@ fun MoghimiRootScreen(
                                     ) {
                                         Text(
                                             "بازگشت به اتصال",
-                                            modifier = Modifier.padding(horizontal = 13.dp, vertical = 11.dp),
+                                            modifier = Modifier.padding(horizontal = 13.dp, vertical = 15.dp),
                                             color = Color(0xFFD8CCFF),
-                                            fontSize = 11.sp,
+                                            fontSize = 14.sp,
                                             fontWeight = FontWeight.Bold
                                         )
                                     }
@@ -456,7 +456,7 @@ private fun MoghimiConnectionPage(
                 Text(
                     "MOGHIMI  /  ROUTE ENGINE",
                     color = Color(0xFF70E8DE),
-                    fontSize = 10.sp,
+                    fontSize = 12.sp,
                     fontWeight = FontWeight.ExtraBold,
                     letterSpacing = 1.2.sp
                 )
@@ -469,7 +469,7 @@ private fun MoghimiConnectionPage(
                 Text(
                     "یک لمس تا بهترین مسیر",
                     color = Color(0xFF9CAAC5),
-                    fontSize = 11.sp
+                    fontSize = 14.sp
                 )
             }
             Surface(
@@ -517,7 +517,7 @@ private fun MoghimiConnectionPage(
                             else -> "TUNNEL  /  STANDBY"
                         },
                         color = accent,
-                        fontSize = 9.sp,
+                        fontSize = 11.sp,
                         fontWeight = FontWeight.ExtraBold,
                         letterSpacing = 1.1.sp
                     )
@@ -559,7 +559,7 @@ private fun MoghimiConnectionPage(
                                 else -> "آماده"
                             },
                             color = accent,
-                            fontSize = 11.sp,
+                            fontSize = 14.sp,
                             fontWeight = FontWeight.ExtraBold
                         )
                     }
@@ -589,7 +589,7 @@ private fun MoghimiConnectionPage(
                     Text(
                         "✦  SMART ROUTE",
                         color = if (smartConnectEnabled) Color(0xFFD9C9FF) else Color(0xFF8F9AB5),
-                        fontSize = 9.sp,
+                        fontSize = 11.sp,
                         fontWeight = FontWeight.ExtraBold,
                         letterSpacing = 0.5.sp
                     )
@@ -603,7 +603,7 @@ private fun MoghimiConnectionPage(
                     Text(
                         "انتخاب خودکار بهترین پینگ",
                         color = Color(0xFF9CA9C4),
-                        fontSize = 9.sp
+                        fontSize = 11.sp
                     )
                 }
             }
@@ -625,7 +625,7 @@ private fun MoghimiConnectionPage(
                     Text(
                         "⌘  MANUAL ROUTE",
                         color = Color(0xFF70E8DE),
-                        fontSize = 9.sp,
+                        fontSize = 11.sp,
                         fontWeight = FontWeight.ExtraBold,
                         letterSpacing = 0.5.sp
                     )
@@ -639,7 +639,7 @@ private fun MoghimiConnectionPage(
                     Text(
                         "نمایش فهرست کانفیگ‌ها",
                         color = Color(0xFF9CA9C4),
-                        fontSize = 9.sp
+                        fontSize = 11.sp
                     )
                 }
             }
@@ -680,7 +680,7 @@ private fun MoghimiConnectionPage(
                 else -> "ابتدا کانفیگ دلخواهت را از فهرست دستی انتخاب کن"
             },
             color = if (smartSearching) Color(0xFFFFD56D) else Color(0xFF9BA9C4),
-            fontSize = 11.sp
+            fontSize = 14.sp
         )
 
         Spacer(Modifier.height(20.dp))
@@ -702,7 +702,7 @@ private fun MoghimiConnectionPage(
                         Text(
                             "ACTIVE ROUTE",
                             color = Color(0xFF72E6DB),
-                            fontSize = 9.sp,
+                            fontSize = 11.sp,
                             fontWeight = FontWeight.ExtraBold,
                             letterSpacing = 1.2.sp
                         )
@@ -710,7 +710,7 @@ private fun MoghimiConnectionPage(
                         Text(
                             "مسیر انتخاب‌شده",
                             color = Color(0xFF9BA9C4),
-                            fontSize = 11.sp
+                            fontSize = 14.sp
                         )
                     }
                     Surface(
@@ -721,7 +721,7 @@ private fun MoghimiConnectionPage(
                             if (smartConnectEnabled) "هوشمند" else "دستی",
                             modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp),
                             color = if (smartConnectEnabled) Color(0xFFD7C8FF) else Color(0xFF77E9DF),
-                            fontSize = 10.sp,
+                            fontSize = 12.sp,
                             fontWeight = FontWeight.Bold
                         )
                     }
@@ -740,7 +740,7 @@ private fun MoghimiConnectionPage(
                 Text(
                     selectedServer?.typeDescription ?: "پروتکل و سرور پس از انتخاب نمایش داده می‌شود",
                     color = Color(0xFF98A7C2),
-                    fontSize = 10.sp
+                    fontSize = 12.sp
                 )
 
                 Spacer(Modifier.height(14.dp))
@@ -756,7 +756,7 @@ private fun MoghimiConnectionPage(
                         Text(
                             "REAL PING",
                             color = Color(0xFF7F8DAA),
-                            fontSize = 8.sp,
+                            fontSize = 10.sp,
                             fontWeight = FontWeight.ExtraBold,
                             letterSpacing = 1.sp
                         )
@@ -780,7 +780,7 @@ private fun MoghimiConnectionPage(
                     Text(
                         if (running) "TUNNEL ACTIVE" else "WAITING FOR ROUTE",
                         color = if (running) Color(0xFF5BE7C4) else Color(0xFF7F8DAA),
-                        fontSize = 8.sp,
+                        fontSize = 10.sp,
                         fontWeight = FontWeight.Bold
                     )
                 }
@@ -802,7 +802,7 @@ private fun MoghimiConnectionPage(
                             contentColor = Color(0xFFE1D7FF)
                         )
                     ) {
-                        Text("انتخاب دستی", fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                        Text("انتخاب دستی", fontSize = 14.sp, fontWeight = FontWeight.Bold)
                     }
                     Button(
                         onClick = onCloudSyncClick,
@@ -813,7 +813,7 @@ private fun MoghimiConnectionPage(
                             contentColor = Color(0xFF8CF0E5)
                         )
                     ) {
-                        Text("همگام‌سازی", fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                        Text("همگام‌سازی", fontSize = 14.sp, fontWeight = FontWeight.Bold)
                     }
                 }
             }
@@ -823,7 +823,7 @@ private fun MoghimiConnectionPage(
         Text(
             "MOGHIMI NETWORK  /  SECURE BY DESIGN",
             color = Color(0xFF586681),
-            fontSize = 8.sp,
+            fontSize = 10.sp,
             fontWeight = FontWeight.Bold,
             letterSpacing = 1.1.sp
         )
@@ -926,7 +926,7 @@ private fun MoghimiConnectionOrb(
                     else -> "READY"
                 },
                 color = accent,
-                fontSize = 8.sp,
+                fontSize = 10.sp,
                 fontWeight = FontWeight.ExtraBold,
                 letterSpacing = 1.8.sp
             )
