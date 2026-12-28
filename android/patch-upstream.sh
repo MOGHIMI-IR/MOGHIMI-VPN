@@ -1845,6 +1845,96 @@ replace_once(
 )
 
 
+
+# Apply the Moghimi Studio design system to every Compose Activity, including
+# subscription, routing, app-proxy, server-editor and advanced-settings screens.
+theme_file = java / "ui/compose/Theme.kt"
+theme = theme_file.read_text(encoding="utf-8")
+studio_dark = """private val DarkColor = darkColorScheme(
+    primary = Color(0xFFB7A2FF),
+    onPrimary = Color(0xFF171322),
+    primaryContainer = Color(0xFF302B49),
+    onPrimaryContainer = Color(0xFFF3F1FA),
+    secondary = Color(0xFF8FD3F4),
+    onSecondary = Color(0xFF10202A),
+    secondaryContainer = Color(0xFF213B50),
+    onSecondaryContainer = Color(0xFFD8F1FF),
+    tertiary = Color(0xFF83DDBB),
+    onTertiary = Color(0xFF0B251D),
+    tertiaryContainer = Color(0xFF1E493B),
+    onTertiaryContainer = Color(0xFFD0F8E8),
+    error = Color(0xFFFF817F),
+    errorContainer = Color(0xFF4A232B),
+    onError = Color(0xFF321014),
+    onErrorContainer = Color(0xFFFFE1E0),
+    background = Color(0xFF0B0C13),
+    onBackground = Color(0xFFF3F1FA),
+    surface = Color(0xFF151827),
+    onSurface = Color(0xFFF3F1FA),
+    surfaceVariant = Color(0xFF202438),
+    onSurfaceVariant = Color(0xFFB5B4C6),
+    outline = Color(0xFF777B94),
+    outlineVariant = Color(0xFF343A55),
+    inverseSurface = Color(0xFFF3F1FA),
+    inverseOnSurface = Color(0xFF151827),
+    inversePrimary = Color(0xFF62509A),
+    scrim = Color(0xFF000000),
+    surfaceTint = Color(0xFFB7A2FF),
+    surfaceContainerLowest = Color(0xFF090A10),
+    surfaceContainerLow = Color(0xFF10121D),
+    surfaceContainer = Color(0xFF151827),
+    surfaceContainerHigh = Color(0xFF1D2133),
+    surfaceContainerHighest = Color(0xFF252A3D),
+)"""
+import re
+theme, dark_count = re.subn(
+    r"private val DarkColor = darkColorScheme\\([\\s\\S]*?\\n\\)",
+    lambda _: studio_dark,
+    theme,
+    count=1
+)
+if dark_count != 1:
+    raise SystemExit("Could not replace the global dark Material color scheme")
+theme, default_count = re.subn(
+    r"darkTheme: Boolean = resolveDarkTheme\\(\\)",
+    "darkTheme: Boolean = true",
+    theme,
+    count=1
+)
+if default_count != 1:
+    raise SystemExit("Could not set the Studio dark appearance as the default")
+theme, scheme_count = re.subn(
+    r"    val colorScheme = when \\{[\\s\\S]*?\\n    \\}\\n    val snackbarController",
+    "    val colorScheme = DarkColor\\n    val snackbarController",
+    theme,
+    count=1
+)
+if scheme_count != 1:
+    raise SystemExit("Could not lock the app-wide Material palette to Studio colors")
+theme = theme.replace(
+    "isAppearanceLightStatusBars = !darkTheme",
+    "isAppearanceLightStatusBars = false"
+).replace(
+    "isAppearanceLightNavigationBars = !darkTheme",
+    "isAppearanceLightNavigationBars = false"
+)
+theme_file.write_text(theme, encoding="utf-8")
+
+# Match native Activity transition/window surfaces with the Compose palette.
+for theme_path in (
+    app / "src/main/res/values/themes.xml",
+    app / "src/main/res/values-night/themes.xml",
+):
+    if not theme_path.exists():
+        continue
+    native_theme = theme_path.read_text(encoding="utf-8")
+    native_theme = native_theme.replace("#FFFFFFFF", "#FF0B0C13")
+    native_theme = native_theme.replace("#FF1C1B1F", "#FF0B0C13")
+    theme_path.write_text(native_theme, encoding="utf-8")
+
+print("Moghimi Studio global Material palette applied to all Compose screens.")
+
+
 PY
 
 echo "Prepared branded Android source under $PROJECT"
