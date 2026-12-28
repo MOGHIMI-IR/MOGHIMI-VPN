@@ -26,6 +26,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.matchParentSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -40,9 +41,6 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.NavigationBar
-import androidx.compose.material3.NavigationBarItem
-import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -283,51 +281,10 @@ fun MoghimiRootScreen(
             // Support is available only from Settings; no startup donation modal.
             MoghimiForcedUpdateDialog()
 
-            NavigationBar(
-                containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
-                contentColor = MaterialTheme.colorScheme.onSurface,
-                tonalElevation = 8.dp
-            ) {
-                NavigationBarItem(
-                    selected = selectedTab == 0,
-                    onClick = { selectedTab = 0 },
-                    icon = {
-                        Icon(
-                            painter = painterResource(R.drawable.ic_moghimi_tab_connect),
-                            contentDescription = null,
-                            modifier = Modifier.size(23.dp)
-                        )
-                    },
-                    label = { Text("اتصال") },
-                    colors = moghimiNavigationColors()
-                )
-                NavigationBarItem(
-                    selected = selectedTab == 2,
-                    onClick = { selectedTab = 2 },
-                    icon = {
-                        Icon(
-                            painter = painterResource(R.drawable.ic_moghimi_tab_profile),
-                            contentDescription = "پروفایل",
-                            modifier = Modifier.size(23.dp)
-                        )
-                    },
-                    label = { Text("پروفایل") },
-                    colors = moghimiNavigationColors()
-                )
-                NavigationBarItem(
-                    selected = selectedTab == 3,
-                    onClick = { selectedTab = 3 },
-                    icon = {
-                        Icon(
-                            painter = painterResource(R.drawable.ic_moghimi_tab_settings),
-                            contentDescription = null,
-                            modifier = Modifier.size(23.dp)
-                        )
-                    },
-                    label = { Text("تنظیمات") },
-                    colors = moghimiNavigationColors()
-                )
-            }
+            MoghimiBottomDock(
+                selectedTab = selectedTab,
+                onSelect = { selectedTab = it }
+            )
         }
         if (showStartupOverlay == 1) {
             Box(
@@ -374,13 +331,116 @@ fun MoghimiRootScreen(
 }
 
 @Composable
-private fun moghimiNavigationColors() = NavigationBarItemDefaults.colors(
-    selectedIconColor = Color(0xFF101827),
-    selectedTextColor = MaterialTheme.colorScheme.primary,
-    indicatorColor = MaterialTheme.colorScheme.primary,
-    unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
-    unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant
-)
+private fun MoghimiBottomDock(
+    selectedTab: Int,
+    onSelect: (Int) -> Unit
+) {
+    Surface(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp, vertical = 7.dp),
+        shape = RoundedCornerShape(24.dp),
+        color = Color.Transparent,
+        border = androidx.compose.foundation.BorderStroke(
+            1.dp, Color(0xFF9BACD2).copy(alpha = 0.18f)
+        ),
+        shadowElevation = 16.dp
+    ) {
+        Row(
+            modifier = Modifier
+                .background(
+                    Brush.linearGradient(
+                        listOf(
+                            Color(0xF01B2540),
+                            Color(0xF0111A2E),
+                            Color(0xF018203B)
+                        )
+                    )
+                )
+                .padding(6.dp),
+            horizontalArrangement = Arrangement.spacedBy(5.dp)
+        ) {
+            MoghimiDockItem(
+                modifier = Modifier.weight(1f),
+                selected = selectedTab == 0,
+                title = "اتصال",
+                icon = R.drawable.ic_moghimi_tab_connect,
+                onClick = { onSelect(0) }
+            )
+            MoghimiDockItem(
+                modifier = Modifier.weight(1f),
+                selected = selectedTab == 2,
+                title = "حساب",
+                icon = R.drawable.ic_moghimi_tab_profile,
+                onClick = { onSelect(2) }
+            )
+            MoghimiDockItem(
+                modifier = Modifier.weight(1f),
+                selected = selectedTab == 3,
+                title = "تنظیمات",
+                icon = R.drawable.ic_moghimi_tab_settings,
+                onClick = { onSelect(3) }
+            )
+        }
+    }
+}
+
+@Composable
+private fun MoghimiDockItem(
+    modifier: Modifier,
+    selected: Boolean,
+    title: String,
+    icon: Int,
+    onClick: () -> Unit
+) {
+    val iconScale by animateFloatAsState(
+        targetValue = if (selected) 1.08f else 0.94f,
+        animationSpec = tween(260, easing = FastOutSlowInEasing),
+        label = "moghimi-dock-scale-" + title
+    )
+    val tint by animateColorAsState(
+        targetValue = if (selected) Color(0xFF8BF0E5) else Color(0xFF8998B5),
+        animationSpec = tween(220),
+        label = "moghimi-dock-tint-" + title
+    )
+    Surface(
+        modifier = modifier
+            .height(56.dp)
+            .clip(RoundedCornerShape(17.dp))
+            .clickable(onClick = onClick),
+        color = if (selected) Color(0xFF273653) else Color.Transparent,
+        shape = RoundedCornerShape(17.dp),
+        border = if (selected) androidx.compose.foundation.BorderStroke(
+            1.dp, Color(0xFF79E8DF).copy(alpha = 0.26f)
+        ) else null
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(vertical = 5.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(3.dp)
+        ) {
+            Icon(
+                painter = painterResource(icon),
+                contentDescription = title,
+                tint = tint,
+                modifier = Modifier
+                    .size(22.dp)
+                    .graphicsLayer {
+                        scaleX = iconScale
+                        scaleY = iconScale
+                    }
+            )
+            Text(
+                title,
+                color = if (selected) Color(0xFFBDF8F0) else Color(0xFF95A4C0),
+                fontSize = 10.sp,
+                fontWeight = if (selected) FontWeight.ExtraBold else FontWeight.Medium
+            )
+        }
+    }
+}
 
 @Composable
 private fun MoghimiConnectionPage(
