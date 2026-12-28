@@ -640,7 +640,7 @@ extra_imports = [
     "import androidx.compose.ui.unit.sp",
 ]
 for item in extra_imports:
-    if item not in top_bar_source:
+    if item not in top_bar_source.splitlines():
         top_bar_source = top_bar_source.replace(
             "import androidx.compose.foundation.layout.Box\n",
             "import androidx.compose.foundation.layout.Box\n" + item + "\n",
