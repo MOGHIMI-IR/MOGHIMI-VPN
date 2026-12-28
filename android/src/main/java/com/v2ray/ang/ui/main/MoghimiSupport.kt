@@ -74,7 +74,7 @@ fun MoghimiSupportSettingsSection() {
         modifier = Modifier
             .fillMaxWidth()
             .background(SupportPanel, RoundedCornerShape(16.dp))
-            .border(1.dp, SupportLine, RoundedCornerShape(3.dp))
+            .border(1.dp, SupportLine, RoundedCornerShape(18.dp))
             .padding(15.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
@@ -97,10 +97,10 @@ fun MoghimiSupportSettingsSection() {
             fontSize = 11.sp,
             lineHeight = 17.sp
         )
-        Text("شماره کارت", color = SupportMuted, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+        Text("حمایت مالی مستقیم", color = SupportMuted, fontSize = 10.sp, fontWeight = FontWeight.Bold)
         Surface(
             modifier = Modifier.fillMaxWidth().clickable { copySupportCard(context) },
-            shape = RoundedCornerShape(2.dp),
+            shape = RoundedCornerShape(14.dp),
             color = SupportRaised,
             border = BorderStroke(1.dp, SupportLine)
         ) {
@@ -115,15 +115,9 @@ fun MoghimiSupportSettingsSection() {
                     fontSize = 17.sp,
                     fontWeight = FontWeight.Black
                 )
-                Text("COPY", color = SupportLime, fontSize = 9.sp, fontWeight = FontWeight.Black)
+                Text("TAP TO COPY", color = SupportLime, fontSize = 8.sp, fontWeight = FontWeight.Black, letterSpacing = 0.8.sp)
             }
         }
-        SupportAction(
-            label = "کپی شماره کارت",
-            code = "COPY",
-            onClick = { copySupportCard(context) },
-            primary = true
-        )
         SupportAction(
             label = "رفتن به مخزن و ثبت ستاره",
             code = "GITHUB",
@@ -155,9 +149,9 @@ private fun SupportAction(
     primary: Boolean = false
 ) {
     Surface(
-        modifier = Modifier.fillMaxWidth().height(48.dp).clickable(onClick = onClick),
+        modifier = Modifier.fillMaxWidth().height(50.dp).clickable(onClick = onClick),
         color = if (primary) SupportLime else SupportRaised,
-        shape = RoundedCornerShape(2.dp),
+        shape = RoundedCornerShape(14.dp),
         border = BorderStroke(1.dp, if (primary) SupportLime else SupportLine)
     ) {
         Row(
