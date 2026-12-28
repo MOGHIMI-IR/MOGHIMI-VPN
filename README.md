@@ -4,7 +4,7 @@
 
 **کلاینت بومی اندروید برای اتصال V2Ray با همگام‌سازی کانفیگ‌های سایت مقیمی**
 
-[🌐 ورود به سایت رسمی](https://moghimi-ir.github.io/MG_V2RAY/) · [⬇️ دانلود مستقیم نسخه ۲.۰.۱۱ ARM64 از Supabase](https://atrwhvyhopifugphfcpe.supabase.co/storage/v1/object/public/app-releases/MoghimiV2Ray_2.0.12_arm64-v8a.apk) · [📦 انتشارها در GitHub Releases](https://github.com/MOGHIMI-IR/MOGHIMI-VPN/releases)
+[🌐 ورود به سایت رسمی](https://moghimi-ir.github.io/MG_V2RAY/) · [⬇️ دانلود مستقیم نسخه ۲.۰.۱۲ ARM64 از Supabase](https://atrwhvyhopifugphfcpe.supabase.co/storage/v1/object/public/app-releases/MoghimiV2Ray_2.0.12_arm64-v8a.apk) · [📦 انتشارها در GitHub Releases](https://github.com/MOGHIMI-IR/MOGHIMI-VPN/releases)
 
 </div>
 
@@ -17,11 +17,18 @@
 
 | روش دریافت | لینک |
 |---|---|
-| ⭐ دانلود مستقیم · Supabase | [دانلود APK نسخه ۲.۰.۱۱](https://atrwhvyhopifugphfcpe.supabase.co/storage/v1/object/public/app-releases/MoghimiV2Ray_2.0.12_arm64-v8a.apk) |
-| دانلود از GitHub | [دریافت آخرین APK](https://github.com/MOGHIMI-IR/MOGHIMI-VPN/releases) |
+| ⭐ دانلود مستقیم · Supabase | [دانلود APK نسخه ۲.۰.۱۲](https://atrwhvyhopifugphfcpe.supabase.co/storage/v1/object/public/app-releases/MoghimiV2Ray_2.0.12_arm64-v8a.apk) |
+| دانلود از GitHub | [دریافت APK نسخه Beta 166](https://github.com/MOGHIMI-IR/MOGHIMI-VPN/releases/tag/moghimi-beta-166) |
+| نسخهٔ قبلی | [دانلود مستقیم APK نسخه ۲.۰.۱۱](https://atrwhvyhopifugphfcpe.supabase.co/storage/v1/object/public/app-releases/MoghimiV2Ray_2.0.11_arm64-v8a.apk) |
 | سایر خروجی‌ها و سوابق | [مشاهده همه نسخه‌ها](https://github.com/MOGHIMI-IR/MOGHIMI-VPN/releases) |
 
 این APK برای گوشی‌ها و دستگاه‌های اندرویدی با معماری **ARM64 / arm64-v8a** ساخته شده است و روی iOS نصب نمی‌شود.
+
+## 📱 نسخهٔ آزمایشی iOS
+
+[صفحهٔ انتشارهای Moghimi V2Ray iOS Beta](https://github.com/MOGHIMI-IR/MOGHIMI-IOS/releases)
+
+خروجی IPA بتا از مخزن مستقل iOS ارائه می‌شود؛ بستهٔ فعلی unsigned است و برای نصب روی آیفون باید با حساب Apple Developer مالک برنامه و مجوز Packet Tunnel امضا شود. بنابراین این فایل به‌تنهایی نصب مستقیم ندارد. راهنمای امضا: [SIGNING.md](https://github.com/MOGHIMI-IR/MOGHIMI-IOS/blob/main/SIGNING.md).
 
 ---
 
@@ -72,7 +79,7 @@
 
 ## 🧪 وضعیت انتشار و آزمایش
 
-نسخه **۲.۰.۱۱ (Build 166 / Beta 166)** در GitHub Releases منتشر شده است. تست‌های واحد، ساخت APK، امضای پایدار، checksum، انتشار Release و آپلود فایل در Supabase با تطبیق SHA-256 موفق بوده‌اند.
+نسخه **۲.۰.۱۲ (Build 166 / Beta 166)** در GitHub Releases منتشر شده است. تست‌های واحد، ساخت APK، امضای پایدار، checksum، انتشار Release و آپلود فایل در Supabase با تطبیق SHA-256 موفق بوده‌اند.
 
 در این انتشار، CI وجود فایل native مربوط به TUN، امضای پایدار، تولید checksum، انتشار GitHub Release، آپلود فایل در Supabase و تطبیق بایت‌به‌بایت SHA-256 را با موفقیت بررسی کرده است. آزمایش نهایی اتصال، جابه‌جایی شبکه و بازیابی تونل روی مدل‌های مختلف گوشی همچنان باید روی دستگاه واقعی انجام شود؛ بنابراین نسخه با برچسب Beta منتشر شده است. آزمایش نهایی اتصال و بازیابی شبکه روی مدل‌های مختلف گوشی همچنان باید روی دستگاه واقعی انجام شود. این نسخه با برچسب **Beta** منتشر شده و نباید به‌عنوان نسخه‌ای که روی تمام دستگاه‌ها آزمایش شده معرفی شود.
 

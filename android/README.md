@@ -4,11 +4,18 @@
 
 ## 📲 دریافت برنامه
 
-- [دانلود مستقیم ARM64 از Supabase · نسخه ۲.۰.۱۱](https://atrwhvyhopifugphfcpe.supabase.co/storage/v1/object/public/app-releases/MoghimiV2Ray_2.0.11_arm64-v8a.apk)
-- [دانلود APK از GitHub Releases](https://github.com/MOGHIMI-IR/MOGHIMI-VPN/releases)
+- [دانلود مستقیم ARM64 از Supabase · نسخه ۲.۰.۱۲](https://atrwhvyhopifugphfcpe.supabase.co/storage/v1/object/public/app-releases/MoghimiV2Ray_2.0.12_arm64-v8a.apk)
+- [دانلود APK نسخه Beta 166 از GitHub Releases](https://github.com/MOGHIMI-IR/MOGHIMI-VPN/releases/tag/moghimi-beta-166)
+- [نسخهٔ قبلی ۲.۰.۱۱ از Supabase](https://atrwhvyhopifugphfcpe.supabase.co/storage/v1/object/public/app-releases/MoghimiV2Ray_2.0.11_arm64-v8a.apk)
 - [مشاهده اجرای بیلد و فایل‌های APK](https://github.com/MOGHIMI-IR/MOGHIMI-VPN/actions)
 
 [🌐 ورود به سایت رسمی Moghimi V2Ray](https://moghimi-ir.github.io/MG_V2RAY/)
+
+## 📱 نسخهٔ آزمایشی iOS
+
+[مشاهدهٔ IPA بتا در مخزن iOS](https://github.com/MOGHIMI-IR/MOGHIMI-IOS/releases)
+
+IPA بتا unsigned است و بدون امضای مالک حساب Apple Developer و provisioning profile معتبر روی آیفون نصب نمی‌شود. راهنمای امضا در [SIGNING.md](https://github.com/MOGHIMI-IR/MOGHIMI-IOS/blob/main/SIGNING.md) آمده است.
 
 ## ✨ تجربه اتصال
 
@@ -34,7 +41,7 @@
 
 برای اجرای دستی: GitHub → Actions → Build Moghimi V2Ray APK → Run workflow.
 
-نسخهٔ برنامه ۲.۰.۱۱ است؛ Version Code به‌صورت افزایشی از شماره اجرای GitHub Actions ساخته می‌شود. انتشار رسمی Beta، APK مستقیم با پسوند .apk و checksum را در GitHub Releases قرار می‌دهد؛ فایل ZIP سورس یا بستهٔ انتشار تولید نمی‌شود.
+نسخهٔ برنامه ۲.۰.۱۲ است؛ Version Code به‌صورت افزایشی از شماره اجرای GitHub Actions ساخته می‌شود. انتشار رسمی Beta، APK مستقیم با پسوند .apk و checksum را در GitHub Releases قرار می‌دهد؛ فایل ZIP سورس یا بستهٔ انتشار تولید نمی‌شود.
 
 ## 🔐 امنیت و امضا
 
