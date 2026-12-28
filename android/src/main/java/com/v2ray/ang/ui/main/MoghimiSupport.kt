@@ -13,7 +13,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -21,12 +20,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
@@ -41,10 +35,6 @@ private const val MOGHIMI_BOT_REPOSITORY = "https://github.com/MOGHIMI-IR/bot-te
 private const val GITHUB_STAR_GUIDE =
     "https://github.com/MOGHIMI-IR/MOGHIMI-VPN/blob/main/docs/STAR_GUIDE_FA.md"
 
-private object MoghimiSupportPromptSession {
-    @Volatile var dismissed: Boolean = false
-}
-
 private fun copySupportCard(context: Context) {
     val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
     clipboard.setPrimaryClip(ClipData.newPlainText("شماره کارت حمایت", MOGHIMI_SUPPORT_CARD))
@@ -57,62 +47,6 @@ private fun openSupportLink(context: Context, url: String) {
     }.onFailure {
         Toast.makeText(context, "بازکردن پیوند ممکن نشد", Toast.LENGTH_SHORT).show()
     }
-}
-
-@Composable
-fun MoghimiStartupSupportDialog() {
-    var visible by remember { mutableStateOf(!MoghimiSupportPromptSession.dismissed) }
-    if (!visible) return
-    val context = LocalContext.current
-
-    AlertDialog(
-        onDismissRequest = {
-            MoghimiSupportPromptSession.dismissed = true
-            visible = false
-        },
-        title = {
-            Text("حمایت از ادامهٔ توسعه", fontWeight = FontWeight.ExtraBold)
-        },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Text("برای ادامهٔ توسعه و نگهداری مقیمی V2Ray، می‌توانی از پروژه حمایت کنی.")
-                Surface(
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(14.dp),
-                    color = MaterialTheme.colorScheme.surfaceContainerHigh
-                ) {
-                    Column(Modifier.padding(14.dp)) {
-                        Text(
-                            "شماره کارت",
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            fontSize = 12.sp
-                        )
-                        Spacer(Modifier.height(4.dp))
-                        Text(
-                            MOGHIMI_SUPPORT_CARD,
-                            color = MaterialTheme.colorScheme.onSurface,
-                            fontWeight = FontWeight.Bold,
-                            fontSize = 19.sp
-                        )
-                    }
-                }
-            }
-        },
-        confirmButton = {
-            Button(onClick = { copySupportCard(context) }) {
-                Text("کپی شماره کارت")
-            }
-        },
-        dismissButton = {
-            TextButton(onClick = {
-                MoghimiSupportPromptSession.dismissed = true
-                visible = false
-            }) {
-                Text("بستن")
-            }
-        },
-        containerColor = MaterialTheme.colorScheme.surface
-    )
 }
 
 @Composable
