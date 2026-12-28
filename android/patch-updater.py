@@ -80,9 +80,10 @@ replace_once(
 
 # Use the branded Compose dashboard as the main screen.
 replace_once(
-    """        MainScreen(
+    """        MoghimiRootScreen(
             mainViewModel = mainViewModel,
             onCloudSyncClick = { syncMoghimiConfigs(autoSelect = true, silent = false) },
+            onSmartConnectClick = { searching -> startSmartConnection(searching) },
             onAction = { action ->""",
     """        MoghimiRootScreen(
             mainViewModel = mainViewModel,
