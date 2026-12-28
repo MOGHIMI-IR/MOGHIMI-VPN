@@ -3,6 +3,7 @@ package com.v2ray.ang.ui.main
 import android.content.Intent
 import android.net.Uri
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -37,6 +38,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardCapitalization
@@ -73,21 +75,73 @@ fun MoghimiProfilePage() {
     }
 
     Column(
-        modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)
+        modifier = Modifier.fillMaxSize()
+            .background(
+                Brush.verticalGradient(
+                    listOf(
+                        Color(0xFF090D1C),
+                        Color(0xFF121A31),
+                        Color(0xFF0A1426)
+                    )
+                )
+            )
             .verticalScroll(rememberScrollState())
             .padding(horizontal = 18.dp, vertical = 16.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
+        verticalArrangement = Arrangement.spacedBy(13.dp)
     ) {
-        Text("پروفایل و اشتراک", style = MaterialTheme.typography.headlineSmall,
-            color = MaterialTheme.colorScheme.onBackground, fontWeight = FontWeight.ExtraBold)
-        Text("حساب دستگاه، مصرف ماهانه و وضعیت اشتراک از این بخش قابل مدیریت است.",
-            color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    "ACCOUNT  /  QUOTA CONTROL",
+                    color = Color(0xFF72E8DE),
+                    fontSize = 10.sp,
+                    fontWeight = FontWeight.ExtraBold,
+                    letterSpacing = 1.15.sp
+                )
+                Text(
+                    "مرکز حساب",
+                    color = Color(0xFFF3F1FF),
+                    fontSize = 26.sp,
+                    fontWeight = FontWeight.Black
+                )
+                Text(
+                    "اشتراک، دستگاه و سهمیه‌ی ترافیک",
+                    color = Color(0xFFA8B5CF),
+                    fontSize = 12.sp
+                )
+            }
+            Surface(
+                shape = RoundedCornerShape(17.dp),
+                color = Color(0xFF202744),
+                border = androidx.compose.foundation.BorderStroke(
+                    1.dp, Color(0xFFA995FF).copy(alpha = 0.3f)
+                )
+            ) {
+                Column(
+                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally
+                ) {
+                    Text("MG", color = Color(0xFFBBAAFF), fontSize = 18.sp, fontWeight = FontWeight.Black)
+                    Text("SECURE", color = Color(0xFF80E8DF), fontSize = 8.sp, fontWeight = FontWeight.ExtraBold)
+                }
+            }
+        }
 
         if (!license.isRegistered) {
             Card(
-                modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(22.dp),
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer)
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .border(
+                        1.dp,
+                        Color(0xFF95A9D0).copy(alpha = 0.16f),
+                        RoundedCornerShape(25.dp)
+                    ),
+                shape = RoundedCornerShape(25.dp),
+                colors = CardDefaults.cardColors(containerColor = Color(0xFF141E35)),
+                elevation = CardDefaults.cardElevation(defaultElevation = 6.dp)
             ) {
                 Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     Text("ساخت پروفایل دستگاه", color = MaterialTheme.colorScheme.onSurface,
@@ -151,9 +205,16 @@ fun MoghimiProfilePage() {
             }
         } else {
             Card(
-                modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(22.dp),
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer)
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .border(
+                        1.dp,
+                        Color(0xFF95A9D0).copy(alpha = 0.16f),
+                        RoundedCornerShape(25.dp)
+                    ),
+                shape = RoundedCornerShape(25.dp),
+                colors = CardDefaults.cardColors(containerColor = Color(0xFF141E35)),
+                elevation = CardDefaults.cardElevation(defaultElevation = 6.dp)
             ) {
                 Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
@@ -201,7 +262,12 @@ fun MoghimiProfilePage() {
                     val fraction = (license.freeUsedBytes.toFloat() / license.freeLimitBytes.coerceAtLeast(1).toFloat()).coerceIn(0f, 1f)
                     Box(Modifier.fillMaxWidth().height(9.dp).background(MaterialTheme.colorScheme.surfaceVariant, RoundedCornerShape(10.dp))) {
                         Box(Modifier.fillMaxWidth(fraction).height(9.dp)
-                            .background(MaterialTheme.colorScheme.primary, RoundedCornerShape(10.dp)))
+                            .background(
+                                Brush.horizontalGradient(
+                                    listOf(Color(0xFF70E8DE), Color(0xFFB49CFF))
+                                ),
+                                RoundedCornerShape(10.dp)
+                            ))
                     }
                     Text("باقی‌مانده رایگان: " + MoghimiLicenseManager.formatBytes(license.freeRemainingBytes),
                         color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp)
@@ -240,9 +306,16 @@ fun MoghimiProfilePage() {
             }
 
             Card(
-                modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(22.dp),
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer)
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .border(
+                        1.dp,
+                        Color(0xFF95A9D0).copy(alpha = 0.16f),
+                        RoundedCornerShape(25.dp)
+                    ),
+                shape = RoundedCornerShape(25.dp),
+                colors = CardDefaults.cardColors(containerColor = Color(0xFF141E35)),
+                elevation = CardDefaults.cardElevation(defaultElevation = 6.dp)
             ) {
                 Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Text("فعال‌سازی اشتراک", color = MaterialTheme.colorScheme.onSurface,
