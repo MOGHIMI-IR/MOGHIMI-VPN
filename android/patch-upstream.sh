@@ -111,40 +111,40 @@ start = theme.index("private val DarkColor = darkColorScheme(")
 marker = "\n)\n\n// Semantic Colors"
 end = theme.index(marker, start) + 2
 dark_scheme = """private val DarkColor = darkColorScheme(
-    primary = Color(0xFFFFD84D),
-    onPrimary = Color(0xFF111827),
-    primaryContainer = Color(0xFF51431C),
-    onPrimaryContainer = Color(0xFFFFEBA0),
-    secondary = Color(0xFFA98BFF),
-    onSecondary = Color(0xFF24164B),
-    secondaryContainer = Color(0xFF392B61),
-    onSecondaryContainer = Color(0xFFE8DEFF),
-    tertiary = Color(0xFF63DDB6),
-    onTertiary = Color(0xFF073A2C),
-    tertiaryContainer = Color(0xFF155342),
-    onTertiaryContainer = Color(0xFFB6F5DF),
+    primary = Color(0xFFB49CFF),
+    onPrimary = Color(0xFF130F25),
+    primaryContainer = Color(0xFF38285F),
+    onPrimaryContainer = Color(0xFFE9DFFF),
+    secondary = Color(0xFF65E6DC),
+    onSecondary = Color(0xFF062C2A),
+    secondaryContainer = Color(0xFF164542),
+    onSecondaryContainer = Color(0xFFB8F8F0),
+    tertiary = Color(0xFFD8F06F),
+    onTertiary = Color(0xFF2A310B),
+    tertiaryContainer = Color(0xFF444B1E),
+    onTertiaryContainer = Color(0xFFEAF7A8),
     error = Color(0xFFFFB4AB),
     errorContainer = Color(0xFF93000A),
     onError = Color(0xFF690005),
     onErrorContainer = Color(0xFFFFDAD6),
-    background = Color(0xFF0B1226),
-    onBackground = Color(0xFFF5F6FF),
-    surface = Color(0xFF111C35),
-    onSurface = Color(0xFFF5F6FF),
-    surfaceVariant = Color(0xFF243453),
-    onSurfaceVariant = Color(0xFFBAC6DF),
-    outline = Color(0xFF7180A1),
-    outlineVariant = Color(0xFF334363),
+    background = Color(0xFF080B16),
+    onBackground = Color(0xFFF3F2FF),
+    surface = Color(0xFF101629),
+    onSurface = Color(0xFFF3F2FF),
+    surfaceVariant = Color(0xFF202945),
+    onSurfaceVariant = Color(0xFFA8B4CC),
+    outline = Color(0xFF64718C),
+    outlineVariant = Color(0xFF2B3853),
     inverseSurface = Color(0xFFE6E9F2),
-    inverseOnSurface = Color(0xFF111827),
-    inversePrimary = Color(0xFF66551C),
+    inverseOnSurface = Color(0xFF101629),
+    inversePrimary = Color(0xFF5C4A91),
     scrim = Color(0xFF000000),
-    surfaceTint = Color(0xFFFFD84D),
-    surfaceContainerLowest = Color(0xFF080E1D),
-    surfaceContainerLow = Color(0xFF0D1730),
-    surfaceContainer = Color(0xFF141F39),
-    surfaceContainerHigh = Color(0xFF1A2948),
-    surfaceContainerHighest = Color(0xFF243453),
+    surfaceTint = Color(0xFFB49CFF),
+    surfaceContainerLowest = Color(0xFF060914),
+    surfaceContainerLow = Color(0xFF0C1221),
+    surfaceContainer = Color(0xFF111A2D),
+    surfaceContainerHigh = Color(0xFF18233B),
+    surfaceContainerHighest = Color(0xFF202D49),
 )"""
 theme = theme[:start] + dark_scheme + theme[end:]
 theme = theme.replace(
@@ -155,11 +155,11 @@ theme = theme.replace(
     "MmkvManager.decodeSettingsBool(AppConfig.PREF_DYNAMIC_COLOR, true)",
     "MmkvManager.decodeSettingsBool(AppConfig.PREF_DYNAMIC_COLOR, false)"
 )
-theme = theme.replace("val colorPing = Color(0xFF009966)", "val colorPing = Color(0xFF4CE0B2)")
-theme = theme.replace("val colorPingRed = Color(0xFFFF0099)", "val colorPingRed = Color(0xFFFF5578)")
-theme = theme.replace("val colorConfigType = Color(0xFFf97910)", "val colorConfigType = Color(0xFFA98BFF)")
-theme = theme.replace("val colorFabActive = Color(0xFFf97910)", "val colorFabActive = Color(0xFFFFD84D)")
-theme = theme.replace("val dividerColorDark = Color(0xFF424242)", "val dividerColorDark = Color(0xFF334363)")
+theme = theme.replace("val colorPing = Color(0xFF009966)", "val colorPing = Color(0xFF5BE7C4)")
+theme = theme.replace("val colorPingRed = Color(0xFFFF0099)", "val colorPingRed = Color(0xFFFF637D)")
+theme = theme.replace("val colorConfigType = Color(0xFFf97910)", "val colorConfigType = Color(0xFF70E8DE)")
+theme = theme.replace("val colorFabActive = Color(0xFFf97910)", "val colorFabActive = Color(0xFFB49CFF)")
+theme = theme.replace("val dividerColorDark = Color(0xFF424242)", "val dividerColorDark = Color(0xFF2B3853)")
 font_imports = """import androidx.compose.material3.Typography
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
@@ -799,12 +799,13 @@ launcher.write_text(
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
-    <path android:fillColor="#0B1226" android:pathData="M0,0h108v108h-108z" />
-    <path android:fillColor="#FFD84D"
-        android:pathData="M12,82V26h13l17,23 17,-23h13v56H57V51L42,70 27,51v31z" />
-    <path android:fillColor="#A98BFF"
-        android:pathData="M81,32h13v8H82v28h12V57h-8v-8h17v21c0,5 -4,9 -9,9H81c-5,0 -9,-4 -9,-9V41c0,-5 4,-9 9,-9z" />
-    <path android:fillColor="#A98BFF" android:pathData="M91,18a5,5 0,1 0,0.1 0z" />
+    <path android:fillColor="#080B16" android:pathData="M0,0h108v108h-108z" />
+    <path android:fillColor="#111A2D" android:pathData="M54,8a46,46 0,1 0,0 92a46,46 0,0 0,0 -92z" />
+    <path android:fillColor="#00000000" android:strokeColor="#65E6DC"
+        android:strokeWidth="2.4" android:pathData="M54,14a40,40 0,1 0,0 80a40,40 0,0 0,0 -80z" />
+    <path android:fillColor="#B49CFF"
+        android:pathData="M27,70V38h8l19,20 19,-20h8v32h-9V51L54,69 36,51v19z" />
+    <path android:fillColor="#65E6DC" android:pathData="M79,26a5,5 0,1 0,0.1 0z" />
 </vector>
 """,
     encoding="utf-8"
@@ -900,6 +901,21 @@ replace_once(
         if (showSpeedStats && (!zeroSpeed || !lastZeroSpeed)) {""",
     "record exact Xray outbound upload and download deltas"
 )
+
+# Give VPN and ordinary service notifications the same monochrome Moghimi mark.
+notification_file = java / "handler/NotificationManager.kt"
+notification_source = notification_file.read_text(encoding="utf-8")
+notification_source = notification_source.replace(
+    "R.drawable.ic_stat_name", "R.drawable.ic_moghimi_stat"
+)
+notification_file.write_text(notification_source, encoding="utf-8")
+
+notification_helper_file = java / "helper/NotificationHelper.kt"
+notification_helper = notification_helper_file.read_text(encoding="utf-8")
+notification_helper = notification_helper.replace(
+    "R.drawable.ic_stat_name", "R.drawable.ic_moghimi_stat"
+)
+notification_helper_file.write_text(notification_helper, encoding="utf-8")
 
 print("Moghimi branding and Xray traffic meter patch applied.")
 PY
