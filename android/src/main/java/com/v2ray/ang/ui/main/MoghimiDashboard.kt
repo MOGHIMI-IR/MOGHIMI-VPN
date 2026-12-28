@@ -1230,7 +1230,7 @@ private fun MoghimiQuotaDock(
                         .clip(RoundedCornerShape(15.dp))
                         .background(Color(0xFF090F20).copy(alpha = 0.72f))
                         .clickable(onClick = onAccountClick)
-                        .padding(horizontal = 13.dp, vertical = 12.dp),
+                        .padding(horizontal = 13.dp, vertical = 17.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
