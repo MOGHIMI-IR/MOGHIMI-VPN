@@ -44,13 +44,13 @@ private const val MOGHIMI_BOT_REPOSITORY = "https://github.com/MOGHIMI-IR/bot-te
 private const val GITHUB_STAR_GUIDE =
     "https://github.com/MOGHIMI-IR/MOGHIMI-VPN/blob/main/docs/STAR_GUIDE_FA.md"
 
-private val SupportVoid = Color(0xFF090C08)
-private val SupportPanel = Color(0xFF171D12)
-private val SupportRaised = Color(0xFF20281A)
-private val SupportLine = Color(0xFF5A6D47)
-private val SupportLime = Color(0xFFC8FF38)
-private val SupportText = Color(0xFFF2F4EB)
-private val SupportMuted = Color(0xFFADB69C)
+private val SupportVoid = Color(0xFF0B0C13)
+private val SupportPanel = Color(0xFF151827)
+private val SupportRaised = Color(0xFF202438)
+private val SupportLine = Color(0xFF343A55)
+private val SupportLime = Color(0xFFB7A2FF)
+private val SupportText = Color(0xFFF3F1FA)
+private val SupportMuted = Color(0xFFB5B4C6)
 
 private fun copySupportCard(context: Context) {
     val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
@@ -73,7 +73,7 @@ fun MoghimiSupportSettingsSection() {
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .background(SupportPanel, RoundedCornerShape(3.dp))
+            .background(SupportPanel, RoundedCornerShape(16.dp))
             .border(1.dp, SupportLine, RoundedCornerShape(3.dp))
             .padding(15.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp)
