@@ -111,60 +111,41 @@ start = theme.index("private val DarkColor = darkColorScheme(")
 marker = "\n)\n\n// Semantic Colors"
 end = theme.index(marker, start) + 2
 dark_scheme = """private val DarkColor = darkColorScheme(
-    primary = Color(0xFFB49CFF),
-    onPrimary = Color(0xFF130F25),
-    primaryContainer = Color(0xFF38285F),
-    onPrimaryContainer = Color(0xFFE9DFFF),
-    secondary = Color(0xFF65E6DC),
-    onSecondary = Color(0xFF062C2A),
-    secondaryContainer = Color(0xFF164542),
-    onSecondaryContainer = Color(0xFFB8F8F0),
-    tertiary = Color(0xFFD8F06F),
-    onTertiary = Color(0xFF2A310B),
-    tertiaryContainer = Color(0xFF444B1E),
-    onTertiaryContainer = Color(0xFFEAF7A8),
+    primary = Color(0xFFCEFF4D),
+    onPrimary = Color(0xFF10140D),
+    primaryContainer = Color(0xFF39451D),
+    onPrimaryContainer = Color(0xFFE7F8B5),
+    secondary = Color(0xFF7DE4C2),
+    onSecondary = Color(0xFF08291F),
+    secondaryContainer = Color(0xFF1F4B39),
+    onSecondaryContainer = Color(0xFFC2F5DE),
+    tertiary = Color(0xFFFFB85B),
+    onTertiary = Color(0xFF30200A),
+    tertiaryContainer = Color(0xFF59401D),
+    onTertiaryContainer = Color(0xFFFFE0B4),
     error = Color(0xFFFFB4AB),
     errorContainer = Color(0xFF93000A),
     onError = Color(0xFF690005),
     onErrorContainer = Color(0xFFFFDAD6),
-    background = Color(0xFF080B16),
-    onBackground = Color(0xFFF3F2FF),
-    surface = Color(0xFF101629),
-    onSurface = Color(0xFFF3F2FF),
-    surfaceVariant = Color(0xFF202945),
-    onSurfaceVariant = Color(0xFFA8B4CC),
-    outline = Color(0xFF64718C),
-    outlineVariant = Color(0xFF2B3853),
-    inverseSurface = Color(0xFFE6E9F2),
-    inverseOnSurface = Color(0xFF101629),
-    inversePrimary = Color(0xFF5C4A91),
+    background = Color(0xFF090C08),
+    onBackground = Color(0xFFF2F4EB),
+    surface = Color(0xFF171D12),
+    onSurface = Color(0xFFF2F4EB),
+    surfaceVariant = Color(0xFF20281A),
+    onSurfaceVariant = Color(0xFFADB69C),
+    outline = Color(0xFF73815E),
+    outlineVariant = Color(0xFF35402A),
+    inverseSurface = Color(0xFFE8EBDD),
+    inverseOnSurface = Color(0xFF10140D),
+    inversePrimary = Color(0xFF526D13),
     scrim = Color(0xFF000000),
-    surfaceTint = Color(0xFFB49CFF),
-    surfaceContainerLowest = Color(0xFF060914),
-    surfaceContainerLow = Color(0xFF0C1221),
-    surfaceContainer = Color(0xFF111A2D),
-    surfaceContainerHigh = Color(0xFF18233B),
-    surfaceContainerHighest = Color(0xFF202D49),
+    surfaceTint = Color(0xFFCEFF4D),
+    surfaceContainerLowest = Color(0xFF080A07),
+    surfaceContainerLow = Color(0xFF10140D),
+    surfaceContainer = Color(0xFF171D12),
+    surfaceContainerHigh = Color(0xFF20281A),
+    surfaceContainerHighest = Color(0xFF293322),
 )"""
-theme = theme[:start] + dark_scheme + theme[end:]
-theme = theme.replace(
-    'MmkvManager.decodeSettingsString(AppConfig.PREF_UI_MODE_NIGHT, "0") ?: "0"',
-    'MmkvManager.decodeSettingsString(AppConfig.PREF_UI_MODE_NIGHT, "2") ?: "2"'
-)
-theme = theme.replace(
-    "MmkvManager.decodeSettingsBool(AppConfig.PREF_DYNAMIC_COLOR, true)",
-    "MmkvManager.decodeSettingsBool(AppConfig.PREF_DYNAMIC_COLOR, false)"
-)
-theme = theme.replace("val colorPing = Color(0xFF009966)", "val colorPing = Color(0xFF5BE7C4)")
-theme = theme.replace("val colorPingRed = Color(0xFFFF0099)", "val colorPingRed = Color(0xFFFF637D)")
-theme = theme.replace("val colorConfigType = Color(0xFFf97910)", "val colorConfigType = Color(0xFF70E8DE)")
-theme = theme.replace("val colorFabActive = Color(0xFFf97910)", "val colorFabActive = Color(0xFFB49CFF)")
-theme = theme.replace("val dividerColorDark = Color(0xFF424242)", "val dividerColorDark = Color(0xFF2B3853)")
-font_imports = """import androidx.compose.material3.Typography
-import androidx.compose.ui.text.font.Font
-import androidx.compose.ui.text.font.FontFamily
-import androidx.compose.ui.text.font.FontWeight
-"""
 if "import androidx.compose.ui.text.font.FontFamily" not in theme:
     theme = theme.replace(
         "import androidx.compose.material3.MaterialTheme\n",
@@ -612,6 +593,403 @@ replace_once(
     "rounded server list cards"
 )
 pager = pager.replace("ItemDivider()", "Spacer(modifier = Modifier.height(6.dp))")
+pager_file.write_text(pager, encoding="utf-8")
+
+
+# Rebuild the upstream top bar as a compact Signal Atlas instrument header.
+top_bar_file = java / "ui/main/MainTopBar.kt"
+top_bar_source = top_bar_file.read_text(encoding="utf-8")
+extra_imports = [
+    "import androidx.compose.foundation.background",
+    "import androidx.compose.foundation.border",
+    "import androidx.compose.foundation.layout.Arrangement",
+    "import androidx.compose.foundation.layout.fillMaxWidth",
+    "import androidx.compose.foundation.layout.height",
+    "import androidx.compose.foundation.layout.padding",
+    "import androidx.compose.foundation.layout.size",
+    "import androidx.compose.foundation.layout.width",
+    "import androidx.compose.foundation.shape.RoundedCornerShape",
+    "import androidx.compose.material3.OutlinedTextField",
+    "import androidx.compose.material3.Surface",
+    "import androidx.compose.material3.Text",
+    "import androidx.compose.ui.graphics.Color",
+    "import androidx.compose.ui.text.font.FontWeight",
+    "import androidx.compose.ui.unit.sp",
+]
+for item in extra_imports:
+    if item not in top_bar_source:
+        top_bar_source = top_bar_source.replace(
+            "import androidx.compose.foundation.layout.Box\n",
+            "import androidx.compose.foundation.layout.Box\n" + item + "\n",
+            1
+        )
+top_bar_start = top_bar_source.index("@Composable\nfun MainTopBar(")
+custom_top_bar = """
+@Composable
+fun MainTopBar(
+    isLoading: Boolean,
+    showSearch: Boolean,
+    searchQuery: String,
+    onSearchQueryChange: (String) -> Unit,
+    onSearchClose: () -> Unit,
+    onSearchToggle: (Boolean) -> Unit,
+    onMenuClick: () -> Unit,
+    onCloudSyncClick: () -> Unit,
+    onAction: (MainAction) -> Unit,
+    onMoreMenuAction: (MainMoreMenuAction) -> Unit
+) {
+    var showImportMenu by remember { mutableStateOf(false) }
+    var showMenu by remember { mutableStateOf(false) }
+    val importMenuScrollState = rememberScrollState()
+    val moreMenuScrollState = rememberScrollState()
+    val statusBarHeight = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
+    val navBarHeight = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+    val maxMenuHeight = LocalConfiguration.current.screenHeightDp.dp - statusBarHeight - navBarHeight - 20.dp
+
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .background(Color(0xFF090C08))
+            .padding(start = 13.dp, end = 13.dp, top = 7.dp, bottom = 7.dp)
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(2.dp)
+        ) {
+            IconButton(onClick = onMenuClick) {
+                Icon(
+                    painterResource(R.drawable.ic_menu_24dp),
+                    contentDescription = stringResource(R.string.acc_open_menu),
+                    tint = Color(0xFFC8FF38)
+                )
+            }
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    "PATH ARCHIVE  /  DATA SET",
+                    color = Color(0xFFC8FF38),
+                    fontSize = 9.sp,
+                    fontWeight = FontWeight.Black,
+                    letterSpacing = 1.15.sp
+                )
+                Text(
+                    if (showSearch) "جست‌وجوی مسیر" else "مدیریت مسیرها",
+                    color = Color(0xFFF2F4EB),
+                    fontSize = 16.sp,
+                    fontWeight = FontWeight.Black
+                )
+            }
+            IconButton(onClick = onCloudSyncClick) {
+                Icon(
+                    painterResource(R.drawable.ic_cloud_download_24dp),
+                    contentDescription = stringResource(R.string.moghimi_sync),
+                    tint = Color(0xFF7DE4C2)
+                )
+            }
+            if (!showSearch) {
+                IconButton(onClick = { onSearchToggle(true) }) {
+                    Icon(
+                        painterResource(R.drawable.ic_search_24dp),
+                        contentDescription = stringResource(R.string.acc_search),
+                        tint = Color(0xFFF2F4EB)
+                    )
+                }
+            } else {
+                IconButton(onClick = onSearchClose) {
+                    Icon(
+                        painterResource(R.drawable.ic_arrow_back_24dp),
+                        contentDescription = stringResource(R.string.acc_back),
+                        tint = Color(0xFFC8FF38)
+                    )
+                }
+            }
+            Box(modifier = Modifier.wrapContentSize(Alignment.TopEnd)) {
+                IconButton(onClick = { showImportMenu = true }) {
+                    Icon(
+                        painterResource(R.drawable.ic_add_24dp),
+                        contentDescription = stringResource(R.string.acc_add),
+                        tint = Color(0xFFC8FF38)
+                    )
+                }
+                DropdownMenu(
+                    expanded = showImportMenu,
+                    onDismissRequest = { showImportMenu = false },
+                    scrollState = importMenuScrollState,
+                    containerColor = Color(0xFF171D12),
+                    modifier = Modifier
+                        .heightIn(max = maxMenuHeight)
+                        .verticalScrollbar(importMenuScrollState)
+                ) {
+                    ImportMenuContent(
+                        onAction = { action ->
+                            showImportMenu = false
+                            onAction(action)
+                        }
+                    )
+                }
+            }
+            Box(modifier = Modifier.wrapContentSize(Alignment.TopEnd)) {
+                IconButton(onClick = { showMenu = true }) {
+                    Icon(
+                        painterResource(R.drawable.ic_more_vert_24dp),
+                        contentDescription = stringResource(R.string.acc_more),
+                        tint = Color(0xFFF2F4EB)
+                    )
+                }
+                DropdownMenu(
+                    expanded = showMenu,
+                    onDismissRequest = { showMenu = false },
+                    scrollState = moreMenuScrollState,
+                    containerColor = Color(0xFF171D12),
+                    modifier = Modifier
+                        .heightIn(max = maxMenuHeight)
+                        .verticalScrollbar(moreMenuScrollState)
+                ) {
+                    MoreMenuContent { action ->
+                        showMenu = false
+                        onMoreMenuAction(action)
+                    }
+                }
+            }
+        }
+        if (showSearch) {
+            Spacer(Modifier.height(5.dp))
+            OutlinedTextField(
+                value = searchQuery,
+                onValueChange = onSearchQueryChange,
+                modifier = Modifier.fillMaxWidth(),
+                singleLine = true,
+                placeholder = { Text(stringResource(R.string.menu_item_search)) }
+            )
+        }
+        Spacer(Modifier.height(6.dp))
+        Box(
+            Modifier
+                .fillMaxWidth()
+                .height(2.dp)
+                .background(
+                    androidx.compose.ui.graphics.Brush.horizontalGradient(
+                        listOf(Color(0xFFC8FF38), Color(0xFF35402A), Color.Transparent)
+                    )
+                )
+        )
+        if (isLoading) {
+            androidx.compose.material3.LinearProgressIndicator(
+                modifier = Modifier.fillMaxWidth().height(2.dp),
+                color = Color(0xFFC8FF38),
+                trackColor = Color(0xFF283222)
+            )
+        }
+    }
+}
+"""
+top_bar_source = top_bar_source[:top_bar_start] + custom_top_bar
+top_bar_file.write_text(top_bar_source, encoding="utf-8")
+
+# Use square, numbered group selectors instead of the upstream rounded folder pills.
+group_tabs_file = java / "ui/main/MainGroupTab.kt"
+group_tabs = group_tabs_file.read_text(encoding="utf-8")
+group_tabs = group_tabs.replace("private val TAB_BAR_PADDING = 3.dp", "private val TAB_BAR_PADDING = 4.dp")
+group_tabs = group_tabs.replace("private val TAB_SPACING = 2.dp", "private val TAB_SPACING = 5.dp")
+group_tabs = group_tabs.replace("private val TAB_HEIGHT = 30.dp", "private val TAB_HEIGHT = 42.dp")
+if "import androidx.compose.foundation.shape.RoundedCornerShape" not in group_tabs:
+    group_tabs = group_tabs.replace(
+        "import androidx.compose.foundation.shape.CircleShape\n",
+        "import androidx.compose.foundation.shape.CircleShape\nimport androidx.compose.foundation.shape.RoundedCornerShape\n",
+        1
+    )
+group_tabs = group_tabs.replace("shape = CircleShape,", "shape = RoundedCornerShape(3.dp),", 1)
+group_tabs = group_tabs.replace("shadowElevation = 3.dp", "shadowElevation = 0.dp")
+group_tabs = group_tabs.replace(".clip(CircleShape)", ".clip(RoundedCornerShape(3.dp))")
+group_tabs = group_tabs.replace(
+    ".background(if (selected) colors.primary.copy(alpha = 0.12f) else Color.Transparent)",
+    ".background(if (selected) Color(0xFF263419) else Color.Transparent)"
+)
+group_tabs = group_tabs.replace(
+    ".clip(CircleShape)\n                    .background(if (selected) colors.primary else colors.onSurfaceVariant.copy(alpha = 0.55f))",
+    ".clip(RoundedCornerShape(2.dp))\n                    .background(if (selected) Color(0xFFC8FF38) else Color(0xFF536047))"
+)
+group_tabs = group_tabs.replace(
+    "color = if (selected) colors.primary else colors.onSurfaceVariant,",
+    "color = if (selected) Color(0xFFC8FF38) else Color(0xFFADB69C),"
+)
+group_tabs = group_tabs.replace(
+    "color = if (selected) colors.onPrimary else colors.surface,",
+    "color = Color(0xFF090C08),"
+)
+group_tabs = group_tabs.replace(
+    "fontWeight = FontWeight.Medium,",
+    "fontWeight = if (selected) FontWeight.Black else FontWeight.Medium,",
+    1
+)
+group_tabs_file.write_text(group_tabs, encoding="utf-8")
+
+# Replace the generic server row with a path record. Keep all existing select/edit/share/delete actions.
+pager_file = java / "ui/main/MainServerPager.kt"
+pager = pager_file.read_text(encoding="utf-8")
+row_start = pager.index("@Composable\nprivate fun ServerListItem(")
+row_end = pager.index("\ninternal suspend fun PagerState.navigateToPageOptimized", row_start)
+new_server_row = """
+@Composable
+private fun ServerListItem(
+    row: ServerRowUiModel,
+    isSelected: Boolean,
+    doubleColumnDisplay: Boolean,
+    actions: ServerRowActions
+) {
+    val testResult = if (row.testDelayMillis == 0L) {
+        ""
+    } else {
+        stringResource(R.string.server_test_delay_value, row.testDelayMillis)
+    }
+    val selectedStateDescription = if (isSelected) {
+        stringResource(R.string.acc_selected_server)
+    } else {
+        null
+    }
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 10.dp, vertical = 4.dp)
+            .background(
+                if (isSelected) Color(0xFF263419) else Color(0xFF171D12),
+                RoundedCornerShape(3.dp)
+            )
+            .border(
+                1.dp,
+                if (isSelected) Color(0xFFC8FF38).copy(alpha = 0.75f) else Color(0xFF35402A),
+                RoundedCornerShape(3.dp)
+            )
+            .clip(RoundedCornerShape(3.dp))
+            .semantics {
+                if (selectedStateDescription != null) {
+                    stateDescription = selectedStateDescription
+                }
+            }
+            .clickable { actions.select(row.guid) }
+            .padding(start = 12.dp, end = 9.dp, top = 10.dp, bottom = 10.dp)
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    if (isSelected) "ACTIVE ROUTE / SELECTED" else "PATH NODE / AVAILABLE",
+                    color = if (isSelected) Color(0xFFC8FF38) else Color(0xFF76816B),
+                    fontSize = 8.sp,
+                    fontWeight = FontWeight.Black,
+                    letterSpacing = 0.9.sp
+                )
+                Spacer(Modifier.height(3.dp))
+                Text(
+                    row.remarks,
+                    style = MaterialTheme.typography.bodyLarge.copy(lineBreak = LineBreak.Paragraph),
+                    color = Color(0xFFF2F4EB),
+                    fontWeight = if (isSelected) FontWeight.Black else FontWeight.SemiBold,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+            if (doubleColumnDisplay) {
+                IconButton(onClick = { actions.more(row.guid, row.profile) }, Modifier.size(42.dp)) {
+                    Icon(
+                        painterResource(R.drawable.ic_more_vert_24dp),
+                        stringResource(R.string.acc_more),
+                        tint = Color(0xFFC8FF38),
+                        modifier = Modifier.size(21.dp)
+                    )
+                }
+            } else {
+                IconButton(onClick = { actions.share(row.guid, row.profile) }, Modifier.size(42.dp)) {
+                    Icon(
+                        painterResource(R.drawable.ic_share_24dp),
+                        stringResource(R.string.title_configuration_share),
+                        tint = Color(0xFFADB69C),
+                        modifier = Modifier.size(19.dp)
+                    )
+                }
+                IconButton(onClick = { actions.edit(row.guid, row.profile) }, Modifier.size(42.dp)) {
+                    Icon(
+                        painterResource(R.drawable.ic_edit_24dp),
+                        stringResource(R.string.acc_edit),
+                        tint = Color(0xFFADB69C),
+                        modifier = Modifier.size(19.dp)
+                    )
+                }
+                IconButton(onClick = { actions.remove(row.guid, row.remarks) }, Modifier.size(42.dp)) {
+                    Icon(
+                        painterResource(R.drawable.ic_delete_24dp),
+                        stringResource(R.string.acc_delete),
+                        tint = Color(0xFFFF7569),
+                        modifier = Modifier.size(19.dp)
+                    )
+                }
+            }
+        }
+        Spacer(Modifier.height(8.dp))
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .background(Color(0xFF0C110A), RoundedCornerShape(2.dp))
+                .padding(horizontal = 9.dp, vertical = 7.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            if (row.subscriptionBadge.isNotBlank()) {
+                Box(
+                    Modifier
+                        .background(Color(0xFFC8FF38), RoundedCornerShape(2.dp))
+                        .padding(horizontal = 6.dp, vertical = 3.dp)
+                ) {
+                    Text(
+                        row.subscriptionBadge.uppercase(),
+                        fontSize = 9.sp,
+                        fontWeight = FontWeight.Black,
+                        color = Color(0xFF090C08)
+                    )
+                }
+                Spacer(Modifier.width(7.dp))
+            }
+            Text(
+                row.statistics,
+                Modifier.weight(1f),
+                style = MaterialTheme.typography.bodyMedium,
+                color = Color(0xFFADB69C),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+            Text(
+                row.typeDescription,
+                modifier = Modifier.padding(start = 6.dp),
+                style = MaterialTheme.typography.bodySmall,
+                color = Color(0xFFC8FF38),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+        }
+        Spacer(Modifier.height(7.dp))
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(
+                "LATENCY / REAL TEST",
+                color = Color(0xFF76816B),
+                fontSize = 8.sp,
+                fontWeight = FontWeight.Black,
+                letterSpacing = 0.7.sp,
+                modifier = Modifier.weight(1f)
+            )
+            Text(
+                testResult.ifBlank { "NOT TESTED" },
+                style = MaterialTheme.typography.bodySmall,
+                color = if (row.testDelayMillis < 0L) Color(0xFFFF7569) else Color(0xFF7DE4C2),
+                fontWeight = FontWeight.Black,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+        }
+    }
+}
+"""
+pager = pager.slice(0,row_start) + new_server_row + pager.slice(row_end);
 pager_file.write_text(pager, encoding="utf-8")
 
 # Automatic cloud sync at app launch, manually from toolbar, and periodically in background.
