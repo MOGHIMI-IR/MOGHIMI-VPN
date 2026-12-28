@@ -129,6 +129,7 @@ fun MoghimiRootScreen(
     var smartMode by rememberSaveable { mutableStateOf(true) }
     var smartSearching by remember { mutableStateOf(false) }
     var pendingConnect by rememberSaveable { mutableStateOf(false) }
+    var connectPending by rememberSaveable { mutableStateOf(false) }
     var startupReady by remember { mutableStateOf(false) }
     val context = LocalContext.current
     val license by MoghimiLicenseManager.state.collectAsStateWithLifecycle()
@@ -175,10 +176,33 @@ fun MoghimiRootScreen(
         if (startupReady && pendingConnect) {
             pendingConnect = false
             when {
-                mainViewModel.uiState.value.isRunning -> onAction(MainAction.ToggleService)
-                smartMode -> onSmartConnectClick { searching -> smartSearching = searching }
-                license.isRegistered && license.accessAllowed -> onAction(MainAction.ToggleService)
-                else -> selectedPage = 2
+                mainViewModel.uiState.value.isRunning -> {
+                    connectPending = false
+                    onAction(MainAction.ToggleService)
+                }
+                smartMode -> {
+                    connectPending = true
+                    onSmartConnectClick { searching -> smartSearching = searching }
+                }
+                license.isRegistered && license.accessAllowed -> {
+                    connectPending = true
+                    onAction(MainAction.ToggleService)
+                }
+                else -> {
+                    connectPending = false
+                    selectedPage = 2
+                }
+            }
+        }
+    }
+
+    LaunchedEffect(connectPending, smartSearching, mainUi.isRunning) {
+        if (mainUi.isRunning) {
+            connectPending = false
+        } else if (connectPending && !smartSearching) {
+            kotlinx.coroutines.delay(20_000L)
+            if (!mainViewModel.uiState.value.isRunning && !smartSearching) {
+                connectPending = false
             }
         }
     }
@@ -241,18 +265,23 @@ fun MoghimiRootScreen(
                             mainViewModel = mainViewModel,
                             smartMode = smartMode,
                             searching = smartSearching,
+                            connecting = connectPending && !smartSearching,
                             license = license,
                             onModeChange = { smartMode = it },
                             onConnect = {
                                 if (!startupReady) {
                                     pendingConnect = true
                                 } else if (mainViewModel.uiState.value.isRunning) {
+                                    connectPending = false
                                     onAction(MainAction.ToggleService)
                                 } else if (smartMode) {
+                                    connectPending = true
                                     onSmartConnectClick { searching -> smartSearching = searching }
                                 } else if (license.isRegistered && license.accessAllowed) {
+                                    connectPending = true
                                     onAction(MainAction.ToggleService)
                                 } else {
+                                    connectPending = false
                                     selectedPage = 2
                                 }
                             },
@@ -548,6 +577,7 @@ private fun MoghimiStudioHome(
     mainViewModel: MainViewModel,
     smartMode: Boolean,
     searching: Boolean,
+    connecting: Boolean,
     license: MoghimiLicenseUiState,
     onModeChange: (Boolean) -> Unit,
     onConnect: () -> Unit,
@@ -565,11 +595,12 @@ private fun MoghimiStudioHome(
     val ping = (ui.status as? MainStatus.ConnectionTest)?.result?.delayMillis
     val connectionLabel = when {
         searching -> "در حال پیدا کردن مسیر مناسب"
+        connecting -> "در حال برقراری تونل امن"
         running -> "تونل امن برقرار است"
         else -> "هنوز متصل نشده‌ای"
     }
     val connectionColor = when {
-        searching -> MoghimiStudio.amber
+        searching || connecting -> MoghimiStudio.amber
         running -> MoghimiStudio.mint
         else -> MoghimiStudio.muted
     }
@@ -621,7 +652,7 @@ private fun MoghimiStudioHome(
             Column(horizontalAlignment = Alignment.End) {
                 Text("SESSION", color = MoghimiStudio.faint, fontSize = 8.sp, letterSpacing = 1.1.sp)
                 Text(
-                    if (running) "LIVE" else if (searching) "SEARCH" else "IDLE",
+                    if (running) "LIVE" else if (searching) "SEARCH" else if (connecting) "CONNECT" else "IDLE",
                     color = connectionColor,
                     fontSize = 11.sp,
                     fontWeight = FontWeight.Black,
@@ -658,7 +689,7 @@ private fun MoghimiStudioHome(
             }
             StudioRouteArtwork(
                 active = running,
-                searching = searching,
+                searching = searching || connecting,
                 pingMillis = ping?.takeIf { it >= 0L },
                 protocol = selected?.profile?.configType?.name ?: "VPN"
             )
@@ -698,14 +729,14 @@ private fun MoghimiStudioHome(
             val connectShape = RoundedCornerShape(22.dp)
             val connectGradient = when {
                 running -> Brush.horizontalGradient(listOf(Color(0xFF512A39), Color(0xFF2C1D2D)))
-                searching -> Brush.horizontalGradient(listOf(Color(0xFF443A2D), Color(0xFF282334)))
+                searching || connecting -> Brush.horizontalGradient(listOf(Color(0xFF443A2D), Color(0xFF282334)))
                 else -> Brush.horizontalGradient(listOf(Color(0xFFD8CCFF), Color(0xFFB7A2FF), Color(0xFF8F7AE2)))
             }
             Surface(
                 modifier = Modifier.fillMaxWidth().height(78.dp)
                     .clip(connectShape)
                     .clickable(
-                        enabled = !searching,
+                        enabled = !searching && !connecting,
                         role = Role.Button,
                         onClick = onConnect
                     )
@@ -713,6 +744,7 @@ private fun MoghimiStudioHome(
                         contentDescription = when {
                             running -> "قطع اتصال"
                             searching -> "در حال پیدا کردن مسیر مناسب"
+                            connecting -> "در حال برقراری تونل امن"
                             else -> "شروع اتصال امن"
                         }
                         role = Role.Button
@@ -747,6 +779,7 @@ private fun MoghimiStudioHome(
                                 when {
                                     running -> "Ⅱ"
                                     searching -> "···"
+                                    connecting -> "◌"
                                     else -> "↗"
                                 },
                                 color = if (running) MoghimiStudio.red else Color(0xFF211A33),
@@ -760,6 +793,7 @@ private fun MoghimiStudioHome(
                                 when {
                                     running -> "قطع اتصال"
                                     searching -> "در حال یافتن مسیر…"
+                                    connecting -> "در حال برقراری تونل…"
                                     else -> "شروع اتصال امن"
                                 },
                                 color = if (running) Color(0xFFFFD6DD) else Color(0xFF181426),
@@ -778,7 +812,7 @@ private fun MoghimiStudioHome(
                             )
                         }
                         Text(
-                            if (running) "LIVE" else if (searching) "SCAN" else "GO",
+                            if (running) "LIVE" else if (searching) "SCAN" else if (connecting) "LINK" else "GO",
                             color = if (running) MoghimiStudio.red else if (searching) MoghimiStudio.amber else Color(0xFF30234B),
                             fontSize = 10.sp,
                             fontWeight = FontWeight.Black,
