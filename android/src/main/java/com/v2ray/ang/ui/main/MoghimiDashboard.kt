@@ -2,13 +2,19 @@ package com.v2ray.ang.ui.main
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -79,6 +85,8 @@ import com.v2ray.ang.enums.EConfigType
 import com.v2ray.ang.ui.compose.QRCodeDialog
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
+import kotlin.math.cos
+import kotlin.math.sin
 
 private object MoghimiStudio {
     val background = Color(0xFF0B0C13)
@@ -125,6 +133,27 @@ fun MoghimiRootScreen(
     val context = LocalContext.current
     val license by MoghimiLicenseManager.state.collectAsStateWithLifecycle()
     val mainUi by mainViewModel.uiState.collectAsStateWithLifecycle()
+    val selectedGroupFlow = remember(mainViewModel, mainUi.selectedGroupId) {
+        mainViewModel.serversForGroup(mainUi.selectedGroupId)
+    }
+    val selectedGroupServers by selectedGroupFlow.collectAsStateWithLifecycle()
+    val connectedServer = selectedGroupServers.firstOrNull { it.guid == mainUi.selectedGuid }
+    val connectedName = connectedServer?.profile?.remarks?.takeIf { it.isNotBlank() }
+        ?: "کانفیگ فعال"
+    val connectedProtocol = connectedServer?.profile?.configType?.name ?: "VPN"
+    val connectedPing = (mainUi.status as? MainStatus.ConnectionTest)?.result?.delayMillis
+        ?.takeIf { it >= 0L }
+    var showConnectionOverlay by remember { mutableStateOf(false) }
+
+    LaunchedEffect(mainUi.isRunning) {
+        if (mainUi.isRunning) {
+            showConnectionOverlay = true
+            kotlinx.coroutines.delay(2_900L)
+            showConnectionOverlay = false
+        } else {
+            showConnectionOverlay = false
+        }
+    }
 
     BackHandler(enabled = selectedPage != 0) { selectedPage = 0 }
 
@@ -241,6 +270,20 @@ fun MoghimiRootScreen(
                         else -> MoghimiStudioHelp()
                     }
                 }
+            }
+
+            AnimatedVisibility(
+                visible = showConnectionOverlay && mainUi.isRunning,
+                modifier = Modifier.fillMaxSize(),
+                enter = fadeIn(tween(220)) + scaleIn(initialScale = 0.975f, animationSpec = tween(260)),
+                exit = fadeOut(tween(260)) + scaleOut(targetScale = 0.985f, animationSpec = tween(240))
+            ) {
+                MoghimiConnectedOverlay(
+                    serverName = connectedName,
+                    protocol = connectedProtocol,
+                    pingMillis = connectedPing,
+                    onDismiss = { showConnectionOverlay = false }
+                )
             }
 
             MoghimiForcedUpdateDialog()
@@ -613,7 +656,12 @@ private fun MoghimiStudioHome(
                     Text(if (running) "✓" else if (searching) "…" else "↗", color = connectionColor, fontSize = 21.sp, fontWeight = FontWeight.Bold)
                 }
             }
-            StudioRouteArtwork(active = running, searching = searching)
+            StudioRouteArtwork(
+                active = running,
+                searching = searching,
+                pingMillis = ping?.takeIf { it >= 0L },
+                protocol = selected?.profile?.configType?.name ?: "VPN"
+            )
             Text(
                 selected?.profile?.remarks?.takeIf { it.isNotBlank() }
                     ?: if (smartMode) "مسیر مناسب با سنجش زنده انتخاب می‌شود" else "یک مسیر از مرکز مسیرها انتخاب کن",
@@ -647,50 +695,109 @@ private fun MoghimiStudioHome(
                     }
                 )
             }
+            val connectShape = RoundedCornerShape(22.dp)
+            val connectGradient = when {
+                running -> Brush.horizontalGradient(listOf(Color(0xFF512A39), Color(0xFF2C1D2D)))
+                searching -> Brush.horizontalGradient(listOf(Color(0xFF443A2D), Color(0xFF282334)))
+                else -> Brush.horizontalGradient(listOf(Color(0xFFD8CCFF), Color(0xFFB7A2FF), Color(0xFF8F7AE2)))
+            }
             Surface(
-                modifier = Modifier.fillMaxWidth().height(58.dp)
-                    .clip(RoundedCornerShape(16.dp))
+                modifier = Modifier.fillMaxWidth().height(78.dp)
+                    .clip(connectShape)
                     .clickable(
                         enabled = !searching,
                         role = Role.Button,
                         onClick = onConnect
                     )
                     .semantics {
-                        contentDescription = if (running) "قطع اتصال" else "اتصال"
+                        contentDescription = when {
+                            running -> "قطع اتصال"
+                            searching -> "در حال پیدا کردن مسیر مناسب"
+                            else -> "شروع اتصال امن"
+                        }
                         role = Role.Button
                     },
-                color = if (running) Color(0xFF3B242D) else MoghimiStudio.violet,
-                shape = RoundedCornerShape(16.dp)
+                color = Color.Transparent,
+                shape = connectShape,
+                border = androidx.compose.foundation.BorderStroke(
+                    1.dp,
+                    if (running) MoghimiStudio.red.copy(alpha = 0.72f)
+                    else if (searching) MoghimiStudio.amber.copy(alpha = 0.68f)
+                    else MoghimiStudio.violet.copy(alpha = 0.78f)
+                )
             ) {
-                Row(
-                    modifier = Modifier.fillMaxSize().padding(horizontal = 17.dp),
-                    verticalAlignment = Alignment.CenterVertically
+                Box(
+                    Modifier.fillMaxSize()
+                        .background(connectGradient)
+                        .border(1.dp, Color.White.copy(alpha = 0.13f), connectShape)
+                        .padding(horizontal = 18.dp, vertical = 10.dp)
                 ) {
-                    Text(
-                        if (running) "قطع اتصال" else if (searching) "در حال اتصال…" else "اتصال امن",
-                        modifier = Modifier.weight(1f),
-                        color = if (running) MoghimiStudio.red else Color(0xFF171322),
-                        fontSize = 16.sp,
-                        fontWeight = FontWeight.Black
-                    )
-                    Text(
-                        if (running) "■" else "↗",
-                        color = if (running) MoghimiStudio.red else Color(0xFF171322),
-                        fontSize = 21.sp,
-                        fontWeight = FontWeight.Black
-                    )
+                    Row(
+                        modifier = Modifier.fillMaxSize(),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Box(
+                            Modifier.size(48.dp)
+                                .clip(CircleShape)
+                                .background(Color.White.copy(alpha = if (running) 0.07f else 0.21f))
+                                .border(1.dp, Color.White.copy(alpha = 0.22f), CircleShape),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text(
+                                when {
+                                    running -> "Ⅱ"
+                                    searching -> "···"
+                                    else -> "↗"
+                                },
+                                color = if (running) MoghimiStudio.red else Color(0xFF211A33),
+                                fontSize = 23.sp,
+                                fontWeight = FontWeight.Black
+                            )
+                        }
+                        Spacer(Modifier.width(14.dp))
+                        Column(Modifier.weight(1f)) {
+                            Text(
+                                when {
+                                    running -> "قطع اتصال"
+                                    searching -> "در حال یافتن مسیر…"
+                                    else -> "شروع اتصال امن"
+                                },
+                                color = if (running) Color(0xFFFFD6DD) else Color(0xFF181426),
+                                fontSize = 18.sp,
+                                fontWeight = FontWeight.Black
+                            )
+                            Text(
+                                when {
+                                    running -> "تونل فعال است · برای توقف لمس کن"
+                                    searching -> "در حال بررسی بهترین مسیر"
+                                    else -> "اتصال واقعی با یک لمس"
+                                },
+                                color = if (running) Color(0xFFFFB8C6) else Color(0xFF39304E),
+                                fontSize = 10.sp,
+                                fontWeight = FontWeight.SemiBold
+                            )
+                        }
+                        Text(
+                            if (running) "LIVE" else if (searching) "SCAN" else "GO",
+                            color = if (running) MoghimiStudio.red else if (searching) MoghimiStudio.amber else Color(0xFF30234B),
+                            fontSize = 10.sp,
+                            fontWeight = FontWeight.Black,
+                            letterSpacing = 1.1.sp
+                        )
+                    }
                 }
             }
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                StudioMetric(
-                    modifier = Modifier.weight(1f),
-                    label = "پینگ واقعی",
+                StudioPingMetric(
+                    modifier = Modifier.weight(1.16f),
                     value = currentPing,
-                    valueColor = if (ping != null && ping >= 0L) MoghimiStudio.mint else MoghimiStudio.text,
-                    onClick = if (running && !ui.isTesting) onPing else null
+                    pingMillis = ping?.takeIf { it >= 0L },
+                    connected = running,
+                    testing = ui.isTesting,
+                    onClick = onPing
                 )
                 StudioMetric(
                     modifier = Modifier.weight(1f),
@@ -727,14 +834,53 @@ private fun MoghimiStudioHome(
     }
 }
 
+private fun protocolTint(protocol: String): Color = when (protocol.uppercase()) {
+    "VLESS", "TROJAN" -> MoghimiStudio.violet
+    "VMESS", "HTTP", "SOCKS" -> MoghimiStudio.blue
+    "SHADOWSOCKS", "SS" -> MoghimiStudio.mint
+    "WIREGUARD" -> MoghimiStudio.amber
+    "HYSTERIA2", "MASQUE" -> Color(0xFF8CE1E9)
+    else -> MoghimiStudio.violet
+}
+
 @Composable
-private fun StudioRouteArtwork(active: Boolean, searching: Boolean) {
+private fun StudioRouteArtwork(
+    active: Boolean,
+    searching: Boolean,
+    pingMillis: Long?,
+    protocol: String
+) {
+    val protocolColor = protocolTint(protocol)
+    val signalColor = when {
+        pingMillis == null -> protocolColor
+        pingMillis <= 90L -> MoghimiStudio.mint
+        pingMillis <= 180L -> MoghimiStudio.blue
+        else -> MoghimiStudio.amber
+    }
+    val pulseDuration = when {
+        !active && !searching -> 2_500
+        pingMillis == null -> 1_850
+        pingMillis <= 90L -> 1_050
+        pingMillis <= 180L -> 1_550
+        else -> 2_300
+    }
+    val transition = rememberInfiniteTransition(label = "route-signal")
+    val phase by transition.animateFloat(
+        initialValue = 0f,
+        targetValue = 1f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(pulseDuration, easing = LinearEasing),
+            repeatMode = RepeatMode.Restart
+        ),
+        label = "route-signal-phase"
+    )
     val glow by animateFloatAsState(
         targetValue = if (active) 1f else if (searching) 0.72f else 0.28f,
         animationSpec = tween(420, easing = FastOutSlowInEasing),
         label = "route-art-state"
     )
-    Canvas(Modifier.fillMaxWidth().height(88.dp)) {
+
+    Canvas(Modifier.fillMaxWidth().height(112.dp)) {
         val mid = size.height * 0.50f
         val left = Offset(size.width * 0.06f, mid)
         val right = Offset(size.width * 0.94f, mid)
@@ -747,15 +893,154 @@ private fun StudioRouteArtwork(active: Boolean, searching: Boolean) {
             cubicTo(size.width * 0.82f, second.y, size.width * 0.88f, mid, right.x, right.y)
         }
         drawPath(path, MoghimiStudio.stroke, style = Stroke(width = 2.dp.toPx()))
-        drawPath(path, MoghimiStudio.violet.copy(alpha = 0.28f + glow * 0.66f), style = Stroke(width = 4.dp.toPx()))
+        drawPath(
+            path,
+            protocolColor.copy(alpha = 0.20f + glow * 0.45f),
+            style = Stroke(width = 7.dp.toPx())
+        )
+        drawPath(
+            path,
+            signalColor.copy(alpha = 0.35f + glow * 0.58f),
+            style = Stroke(width = 1.8.dp.toPx())
+        )
         listOf(left, first, second, right).forEachIndexed { index, point ->
             val color = when (index) {
                 0, 3 -> MoghimiStudio.blue
-                1 -> MoghimiStudio.violet
-                else -> MoghimiStudio.mint
+                1 -> protocolColor
+                else -> signalColor
             }
-            drawCircle(color.copy(alpha = 0.12f), radius = 12.dp.toPx(), center = point)
-            drawCircle(color.copy(alpha = 0.78f), radius = 4.dp.toPx(), center = point)
+            drawCircle(color.copy(alpha = 0.11f), radius = 13.dp.toPx(), center = point)
+            drawCircle(color.copy(alpha = 0.84f), radius = 4.dp.toPx(), center = point)
+        }
+
+        val motion = if (active || searching) phase else phase * 0.12f
+        val particleX = size.width * (0.07f + motion * 0.86f)
+        val wave = sin(motion * (Math.PI * 2.0)).toFloat()
+        val particleY = mid + wave * size.height * 0.105f
+        val particle = Offset(particleX, particleY)
+        drawCircle(signalColor.copy(alpha = 0.18f), radius = 15.dp.toPx(), center = particle)
+        drawCircle(signalColor.copy(alpha = 0.96f), radius = 5.dp.toPx(), center = particle)
+        drawCircle(Color.White.copy(alpha = 0.82f), radius = 1.7.dp.toPx(), center = particle)
+    }
+}
+
+@Composable
+private fun MoghimiConnectedOverlay(
+    serverName: String,
+    protocol: String,
+    pingMillis: Long?,
+    onDismiss: () -> Unit
+) {
+    val tint = protocolTint(protocol)
+    val transition = rememberInfiniteTransition(label = "connected-overlay-motion")
+    val phase by transition.animateFloat(
+        initialValue = 0f,
+        targetValue = 1f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(2_800, easing = LinearEasing),
+            repeatMode = RepeatMode.Restart
+        ),
+        label = "connected-overlay-phase"
+    )
+
+    Box(
+        modifier = Modifier.fillMaxSize().background(
+            Brush.verticalGradient(
+                listOf(Color(0xFF090A12), Color(0xFF17152A), Color(0xFF090A12))
+            )
+        ),
+        contentAlignment = Alignment.Center
+    ) {
+        Canvas(Modifier.fillMaxSize()) {
+            val center = Offset(size.width * 0.5f, size.height * 0.39f)
+            val base = 54.dp.toPx()
+            for (ring in 0..3) {
+                val radius = base + ring * 31.dp.toPx() + phase * 24.dp.toPx()
+                val alpha = (0.17f - ring * 0.026f) * (1f - phase * 0.34f)
+                drawCircle(
+                    color = tint.copy(alpha = alpha.coerceAtLeast(0.025f)),
+                    radius = radius,
+                    center = center,
+                    style = Stroke(width = (1.3f - ring * 0.15f).dp.toPx())
+                )
+            }
+            for (point in 0..7) {
+                val angle = (phase * 2.0 * Math.PI) + point * (Math.PI / 4.0)
+                val radius = (122f + 10f * sin(angle * 2.0)).dp.toPx()
+                val orbit = Offset(
+                    center.x + cos(angle).toFloat() * radius,
+                    center.y + sin(angle).toFloat() * radius
+                )
+                drawCircle(tint.copy(alpha = 0.22f), radius = 7.dp.toPx(), center = orbit)
+                drawCircle(tint.copy(alpha = 0.88f), radius = 2.4.dp.toPx(), center = orbit)
+            }
+            drawCircle(tint.copy(alpha = 0.14f), radius = 41.dp.toPx(), center = center)
+            drawCircle(tint.copy(alpha = 0.62f), radius = 31.dp.toPx(), center = center, style = Stroke(1.6.dp.toPx()))
+        }
+
+        Column(
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 28.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center
+        ) {
+            Text(
+                "MOGHIMI  /  PRIVATE NETWORK",
+                color = MoghimiStudio.faint,
+                fontSize = 9.sp,
+                fontWeight = FontWeight.Black,
+                letterSpacing = 1.8.sp
+            )
+            Spacer(Modifier.height(185.dp))
+            Text(
+                "اتصال امن برقرار شد",
+                color = MoghimiStudio.text,
+                fontSize = 27.sp,
+                fontWeight = FontWeight.Black
+            )
+            Spacer(Modifier.height(10.dp))
+            Text(
+                serverName,
+                color = tint,
+                fontSize = 15.sp,
+                fontWeight = FontWeight.Bold,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis
+            )
+            Spacer(Modifier.height(13.dp))
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(9.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    protocol.uppercase(),
+                    color = MoghimiStudio.blue,
+                    fontSize = 10.sp,
+                    fontWeight = FontWeight.Black,
+                    letterSpacing = 1.sp
+                )
+                Text("•", color = MoghimiStudio.faint)
+                Text(
+                    pingMillis?.let { "$it ms" } ?: "پینگ در حال آماده‌سازی",
+                    color = if (pingMillis != null) MoghimiStudio.mint else MoghimiStudio.muted,
+                    fontSize = 10.sp,
+                    fontWeight = FontWeight.Bold
+                )
+            }
+            Spacer(Modifier.height(29.dp))
+            Box(
+                modifier = Modifier.clip(CircleShape)
+                    .background(tint.copy(alpha = 0.15f))
+                    .border(1.dp, tint.copy(alpha = 0.55f), CircleShape)
+                    .clickable(onClick = onDismiss)
+                    .padding(horizontal = 25.dp, vertical = 13.dp)
+            ) {
+                Text(
+                    "ادامه به برنامه",
+                    color = MoghimiStudio.text,
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.Bold
+                )
+            }
         }
     }
 }
@@ -783,6 +1068,85 @@ private fun StudioModeChip(
         ) {
             Text(subtitle, color = if (selected) MoghimiStudio.violet else MoghimiStudio.faint, fontSize = 7.sp, fontWeight = FontWeight.Black, letterSpacing = 1.sp)
             Text(title, color = MoghimiStudio.text, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+        }
+    }
+}
+
+@Composable
+private fun StudioPingMetric(
+    modifier: Modifier,
+    value: String,
+    pingMillis: Long?,
+    connected: Boolean,
+    testing: Boolean,
+    onClick: () -> Unit
+) {
+    val tone = when {
+        testing -> MoghimiStudio.amber
+        pingMillis == null -> MoghimiStudio.violet
+        pingMillis <= 90L -> MoghimiStudio.mint
+        pingMillis <= 180L -> MoghimiStudio.blue
+        else -> MoghimiStudio.amber
+    }
+    val shape = RoundedCornerShape(17.dp)
+    Row(
+        modifier = modifier.height(82.dp)
+            .clip(shape)
+            .background(
+                Brush.verticalGradient(
+                    listOf(Color(0xFF1E2437), Color(0xFF111827))
+                )
+            )
+            .border(1.dp, tone.copy(alpha = 0.48f), shape)
+            .clickable(enabled = connected && !testing, role = Role.Button, onClick = onClick)
+            .padding(horizontal = 12.dp, vertical = 9.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Column(Modifier.weight(1f)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Box(
+                    Modifier.size(7.dp).clip(CircleShape)
+                        .background(tone)
+                )
+                Spacer(Modifier.width(6.dp))
+                Text(
+                    "پینگ واقعی",
+                    color = MoghimiStudio.muted,
+                    fontSize = 10.sp,
+                    fontWeight = FontWeight.Bold
+                )
+            }
+            Spacer(Modifier.height(5.dp))
+            Text(
+                value,
+                color = tone,
+                fontSize = 20.sp,
+                fontWeight = FontWeight.Black
+            )
+            Text(
+                when {
+                    testing -> "در حال سنجش مسیر"
+                    connected -> "برای تست دوباره لمس کن"
+                    else -> "پس از اتصال قابل سنجش است"
+                },
+                color = MoghimiStudio.faint,
+                fontSize = 8.sp,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+        }
+        Box(
+            Modifier.size(34.dp).clip(CircleShape)
+                .background(tone.copy(alpha = 0.12f))
+                .border(1.dp, tone.copy(alpha = 0.30f), CircleShape),
+            contentAlignment = Alignment.Center
+        ) {
+            Text(
+                if (testing) "…" else "↻",
+                color = tone,
+                fontSize = 19.sp,
+                fontWeight = FontWeight.Bold
+            )
         }
     }
 }
