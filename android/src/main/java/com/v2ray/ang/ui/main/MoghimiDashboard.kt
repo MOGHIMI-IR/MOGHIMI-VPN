@@ -1,6 +1,7 @@
 package com.v2ray.ang.ui.main
 
 import android.content.Intent
+import androidx.activity.compose.BackHandler
 import android.net.Uri
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.animateColorAsState
@@ -90,13 +91,15 @@ fun MoghimiRootScreen(
     onNavigate: (MainDestination) -> Unit
 ) {
     var selectedTab by rememberSaveable { mutableIntStateOf(0) }
-    var smartConnectMode by rememberSaveable { mutableIntStateOf(0) }
+    var smartConnectMode by rememberSaveable { mutableIntStateOf(1) }
     var smartSearching by remember { mutableStateOf(false) }
     var pendingConnectRequest by rememberSaveable { mutableIntStateOf(0) }
     var startupChecksComplete by remember { mutableIntStateOf(0) }
     var showStartupOverlay by remember { mutableIntStateOf(1) }
     val context = LocalContext.current
     val license by com.v2ray.ang.MoghimiLicenseManager.state.collectAsStateWithLifecycle()
+
+    BackHandler(enabled = selectedTab == 1) { selectedTab = 0 }
 
     LaunchedEffect(Unit) {
         coroutineScope {
@@ -212,13 +215,59 @@ fun MoghimiRootScreen(
                     )
                     1 -> {
                         if (license.isRegistered && license.accessAllowed) {
-                            MainScreen(
-                                mainViewModel = mainViewModel,
-                                onCloudSyncClick = onCloudSyncClick,
-                                onAction = onAction,
-                                onNavigate = onNavigate,
-                                showConnectionBar = false
-                            )
+                            Column(
+                                modifier = Modifier
+                                    .fillMaxSize()
+                                    .background(Color(0xFF080B16))
+                            ) {
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(horizontal = 18.dp, vertical = 10.dp),
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Column(modifier = Modifier.weight(1f)) {
+                                        Text(
+                                            "انتخاب دستی مسیر",
+                                            color = Color(0xFFF3F2FF),
+                                            fontSize = 17.sp,
+                                            fontWeight = FontWeight.ExtraBold
+                                        )
+                                        Text(
+                                            "فهرست کانفیگ‌ها فقط در این حالت نمایش داده می‌شود",
+                                            color = Color(0xFF9AA9C5),
+                                            fontSize = 10.sp
+                                        )
+                                    }
+                                    Surface(
+                                        modifier = Modifier
+                                            .clip(RoundedCornerShape(13.dp))
+                                            .clickable { selectedTab = 0 },
+                                        shape = RoundedCornerShape(13.dp),
+                                        color = Color(0xFF1A2440),
+                                        border = androidx.compose.foundation.BorderStroke(
+                                            1.dp, Color(0xFF9B82FF).copy(alpha = 0.45f)
+                                        )
+                                    ) {
+                                        Text(
+                                            "بازگشت به اتصال",
+                                            modifier = Modifier.padding(horizontal = 13.dp, vertical = 11.dp),
+                                            color = Color(0xFFD8CCFF),
+                                            fontSize = 11.sp,
+                                            fontWeight = FontWeight.Bold
+                                        )
+                                    }
+                                }
+                                Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
+                                    MainScreen(
+                                        mainViewModel = mainViewModel,
+                                        onCloudSyncClick = onCloudSyncClick,
+                                        onAction = onAction,
+                                        onNavigate = onNavigate,
+                                        showConnectionBar = false
+                                    )
+                                }
+                            }
                         } else {
                             MoghimiLockedConfigsPage(onProfileClick = { selectedTab = 2 })
                         }
@@ -228,7 +277,7 @@ fun MoghimiRootScreen(
                 }
             }
 
-            if (!license.updateAvailable) MoghimiStartupSupportDialog()
+            // Support is available only from Settings; no startup donation modal.
             MoghimiForcedUpdateDialog()
 
             NavigationBar(
@@ -250,25 +299,12 @@ fun MoghimiRootScreen(
                     colors = moghimiNavigationColors()
                 )
                 NavigationBarItem(
-                    selected = selectedTab == 1,
-                    onClick = { selectedTab = 1 },
-                    icon = {
-                        Icon(
-                            painter = painterResource(R.drawable.ic_moghimi_tab_configs),
-                            contentDescription = null,
-                            modifier = Modifier.size(23.dp)
-                        )
-                    },
-                    label = { Text("کانفیگ‌ها") },
-                    colors = moghimiNavigationColors()
-                )
-                NavigationBarItem(
                     selected = selectedTab == 2,
                     onClick = { selectedTab = 2 },
                     icon = {
                         Icon(
-                            painter = painterResource(R.drawable.ic_moghimi_tab_settings),
-                            contentDescription = null,
+                            painter = painterResource(R.drawable.ic_moghimi_tab_profile),
+                            contentDescription = "پروفایل",
                             modifier = Modifier.size(23.dp)
                         )
                     },
@@ -365,7 +401,11 @@ private fun MoghimiConnectionPage(
     val selectedServer = selectedGroup.rows.firstOrNull { it.guid == uiState.selectedGuid }
         ?: allServerGroup.rows.firstOrNull { it.guid == uiState.selectedGuid }
     val running = uiState.isRunning
-    val statusColor = when { running -> Color(0xFF50E0B5); smartSearching -> Color(0xFFFFD34D); else -> Color(0xFFFFD34D) }
+    val accent = when {
+        running -> Color(0xFF5BE7C4)
+        smartSearching -> Color(0xFFFFD56D)
+        else -> Color(0xFFA98BFF)
+    }
     val measuredPingMillis = (uiState.status as? MainStatus.ConnectionTest)?.result?.delayMillis
     val pingStatusText = when {
         !running || selectedServer == null -> "—"
@@ -375,9 +415,8 @@ private fun MoghimiConnectionPage(
         else -> "ناموفق"
     }
 
-    // One real ping after a connection/profile becomes active. This runs once per
-    // selected connection; no periodic probes are scheduled and the VPN data path
-    // itself is never blocked by this UI coroutine.
+    // Keep the existing real-ping path. The probe is delayed until the tunnel is up,
+    // and is never placed on the critical path of connection establishment.
     LaunchedEffect(running, uiState.selectedGuid, selectedServer?.guid) {
         val targetGuid = selectedServer?.guid ?: return@LaunchedEffect
         if (!running) return@LaunchedEffect
@@ -391,8 +430,9 @@ private fun MoghimiConnectionPage(
     Column(
         modifier = Modifier
             .fillMaxSize()
+            .background(Color(0xFF080B16))
             .verticalScroll(rememberScrollState())
-            .padding(horizontal = 20.dp, vertical = 16.dp),
+            .padding(horizontal = 18.dp, vertical = 15.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         Row(
@@ -401,145 +441,109 @@ private fun MoghimiConnectionPage(
         ) {
             Column(modifier = Modifier.weight(1f)) {
                 Text(
-                    text = "مقیمیv2ray",
-                    color = MaterialTheme.colorScheme.onBackground,
-                    fontSize = 23.sp,
-                    fontWeight = FontWeight.ExtraBold
+                    "MOGHIMI  /  ROUTE ENGINE",
+                    color = Color(0xFF70E8DE),
+                    fontSize = 10.sp,
+                    fontWeight = FontWeight.ExtraBold,
+                    letterSpacing = 1.2.sp
                 )
                 Text(
-                    text = "اتصال امن، سریع و هوشمند",
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    fontSize = 13.sp
+                    "مرکز اتصال",
+                    color = Color(0xFFF4F2FF),
+                    fontSize = 25.sp,
+                    fontWeight = FontWeight.Black
+                )
+                Text(
+                    "یک لمس تا بهترین مسیر",
+                    color = Color(0xFF9CAAC5),
+                    fontSize = 11.sp
                 )
             }
-            Image(
-                painter = painterResource(R.drawable.moghimi_logo),
-                contentDescription = "نشان مقیمی",
+            Surface(
                 modifier = Modifier
-                    .size(64.dp)
+                    .size(48.dp)
                     .clip(CircleShape)
-            )
+                    .clickable(onClick = onCloudSyncClick),
+                shape = CircleShape,
+                color = Color(0xFF151D34),
+                border = androidx.compose.foundation.BorderStroke(
+                    1.dp, Color(0xFF6FE6DA).copy(alpha = 0.35f)
+                )
+            ) {
+                Box(contentAlignment = Alignment.Center) {
+                    Icon(
+                        painter = painterResource(R.drawable.ic_cloud_download_24dp),
+                        contentDescription = "همگام‌سازی کانفیگ‌ها",
+                        tint = Color(0xFF73E9DD),
+                        modifier = Modifier.size(22.dp)
+                    )
+                }
+            }
         }
 
-        Spacer(Modifier.height(12.dp))
+        Spacer(Modifier.height(17.dp))
 
         Surface(
             modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(20.dp),
-            color = MaterialTheme.colorScheme.surfaceContainer,
+            shape = RoundedCornerShape(22.dp),
+            color = Color(0xFF11182B),
             border = androidx.compose.foundation.BorderStroke(
-                1.dp,
-                MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.38f)
+                1.dp, Color.White.copy(alpha = 0.075f)
             )
         ) {
             Row(
-                modifier = Modifier.padding(horizontal = 15.dp, vertical = 12.dp),
+                modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Box(
-                    modifier = Modifier
-                        .size(9.dp)
-                        .clip(CircleShape)
-                        .background(statusColor)
-                )
-                Spacer(Modifier.width(10.dp))
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = when { running -> "وضعیت: متصل"; smartSearching -> "در حال جست‌وجوی بهترین کانفیگ"; else -> "وضعیت: قطع" },
-                        color = statusColor,
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 14.sp
-                    )
-                    Text(
-                        text = when { running -> "ارتباط از طریق تونل امن برقرار است"; smartSearching -> "در حال بررسی و انتخاب سریع‌ترین سرور…"; else -> "برای شروع، دکمهٔ اتصال را بزن" },
-                        color = if (smartSearching) Color(0xFFFFD34D) else MaterialTheme.colorScheme.onSurfaceVariant,
-                        fontSize = 11.sp
-                    )
-                }
-                Column(
-                    horizontalAlignment = Alignment.End,
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(10.dp))
-                        .clickable(enabled = running && !uiState.isTesting) {
-                            mainViewModel.testCurrentServerRealPing()
-                        }
-                        .padding(start = 8.dp, top = 3.dp, bottom = 3.dp)
-                ) {
-                    Text(
-                        text = "پینگ واقعی",
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        fontSize = 9.sp,
-                        fontWeight = FontWeight.Medium
-                    )
-                    Text(
-                        text = pingStatusText,
-                        color = when {
-                            !running -> MaterialTheme.colorScheme.onSurfaceVariant
-                            measuredPingMillis != null && measuredPingMillis >= 0L ->
-                                Color(0xFF50E0B5)
-                            else -> Color(0xFFFFD34D)
+                        when {
+                            running -> "TUNNEL  /  ONLINE"
+                            smartSearching -> "ROUTE SCAN  /  RUNNING"
+                            else -> "TUNNEL  /  STANDBY"
                         },
-                        fontSize = 12.sp,
+                        color = accent,
+                        fontSize = 9.sp,
+                        fontWeight = FontWeight.ExtraBold,
+                        letterSpacing = 1.1.sp
+                    )
+                    Spacer(Modifier.height(4.dp))
+                    Text(
+                        when {
+                            running -> "تونل امن برقرار است"
+                            smartSearching -> "در حال ارزیابی مسیرهای در دسترس"
+                            else -> "موتور اتصال آماده است"
+                        },
+                        color = Color(0xFFE7E9F5),
+                        fontSize = 13.sp,
                         fontWeight = FontWeight.Bold
                     )
                 }
-            }
-        }
-
-        Spacer(Modifier.height(8.dp))
-
-        Surface(
-            modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(18.dp),
-            color = Color(0xFF171C36),
-            border = androidx.compose.foundation.BorderStroke(
-                1.dp, Color(0xFF9B7CFF).copy(alpha = 0.48f)
-            )
-        ) {
-            Row(
-                modifier = Modifier.padding(horizontal = 15.dp, vertical = 12.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        "اتصال هوشمند",
-                        color = Color(0xFFE8DEFF),
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 13.sp
-                    )
-                    Text(
-                        "آزمون کانفیگ‌های مقیمی و انتخاب کم‌تأخیرترین",
-                        color = Color(0xFFB9AEDF),
-                        fontSize = 10.sp
-                    )
-                }
-                val toggleColor by animateColorAsState(
-                    targetValue = if (smartConnectEnabled) Color(0xFF8D6BFF) else Color(0xFF4A526C),
-                    animationSpec = tween(220),
-                    label = "smart-connect-toggle"
-                )
                 Surface(
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(14.dp))
-                        .clickable { onSmartConnectChange(!smartConnectEnabled) },
-                    shape = RoundedCornerShape(14.dp),
-                    color = toggleColor,
-                    contentColor = Color.White,
-                    shadowElevation = if (smartConnectEnabled) 8.dp else 3.dp,
+                    shape = RoundedCornerShape(30.dp),
+                    color = accent.copy(alpha = 0.11f),
                     border = androidx.compose.foundation.BorderStroke(
-                        1.dp,
-                        if (smartConnectEnabled) Color(0xFFD7C8FF) else Color(0xFF7D859D)
+                        1.dp, accent.copy(alpha = 0.38f)
                     )
                 ) {
                     Row(
-                        modifier = Modifier.padding(horizontal = 15.dp, vertical = 11.dp),
+                        modifier = Modifier.padding(horizontal = 11.dp, vertical = 8.dp),
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        horizontalArrangement = Arrangement.spacedBy(7.dp)
                     ) {
-                        Text("✦", color = Color.White, fontSize = 17.sp, fontWeight = FontWeight.Black)
+                        Box(
+                            Modifier
+                                .size(7.dp)
+                                .clip(CircleShape)
+                                .background(accent)
+                        )
                         Text(
-                            if (smartConnectEnabled) "روشن" else "خاموش",
-                            color = Color.White,
+                            when {
+                                running -> "متصل"
+                                smartSearching -> "در حال اتصال"
+                                else -> "آماده"
+                            },
+                            color = accent,
                             fontSize = 11.sp,
                             fontWeight = FontWeight.ExtraBold
                         )
@@ -550,102 +554,262 @@ private fun MoghimiConnectionPage(
 
         Spacer(Modifier.height(12.dp))
 
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            Surface(
+                modifier = Modifier
+                    .weight(1f)
+                    .clip(RoundedCornerShape(18.dp))
+                    .clickable { onSmartConnectChange(true) },
+                shape = RoundedCornerShape(18.dp),
+                color = if (smartConnectEnabled) Color(0xFF29204A) else Color(0xFF11182B),
+                border = androidx.compose.foundation.BorderStroke(
+                    1.dp,
+                    if (smartConnectEnabled) Color(0xFFB79CFF) else Color.White.copy(alpha = 0.08f)
+                )
+            ) {
+                Column(Modifier.padding(horizontal = 14.dp, vertical = 13.dp)) {
+                    Text(
+                        "✦  SMART ROUTE",
+                        color = if (smartConnectEnabled) Color(0xFFD9C9FF) else Color(0xFF8F9AB5),
+                        fontSize = 9.sp,
+                        fontWeight = FontWeight.ExtraBold,
+                        letterSpacing = 0.5.sp
+                    )
+                    Spacer(Modifier.height(5.dp))
+                    Text(
+                        "اتصال هوشمند",
+                        color = Color(0xFFF2F0FF),
+                        fontSize = 13.sp,
+                        fontWeight = FontWeight.Bold
+                    )
+                    Text(
+                        "انتخاب خودکار بهترین پینگ",
+                        color = Color(0xFF9CA9C4),
+                        fontSize = 9.sp
+                    )
+                }
+            }
+            Surface(
+                modifier = Modifier
+                    .weight(1f)
+                    .clip(RoundedCornerShape(18.dp))
+                    .clickable {
+                        onSmartConnectChange(false)
+                        onConfigsClick()
+                    },
+                shape = RoundedCornerShape(18.dp),
+                color = Color(0xFF11182B),
+                border = androidx.compose.foundation.BorderStroke(
+                    1.dp, Color(0xFF59E5DA).copy(alpha = 0.30f)
+                )
+            ) {
+                Column(Modifier.padding(horizontal = 14.dp, vertical = 13.dp)) {
+                    Text(
+                        "⌘  MANUAL ROUTE",
+                        color = Color(0xFF70E8DE),
+                        fontSize = 9.sp,
+                        fontWeight = FontWeight.ExtraBold,
+                        letterSpacing = 0.5.sp
+                    )
+                    Spacer(Modifier.height(5.dp))
+                    Text(
+                        "انتخاب دستی",
+                        color = Color(0xFFF2F0FF),
+                        fontSize = 13.sp,
+                        fontWeight = FontWeight.Bold
+                    )
+                    Text(
+                        "نمایش فهرست کانفیگ‌ها",
+                        color = Color(0xFF9CA9C4),
+                        fontSize = 9.sp
+                    )
+                }
+            }
+        }
+
+        Spacer(Modifier.height(3.dp))
+
         MoghimiConnectionOrb(
             connected = running,
             connecting = smartSearching,
-            onClick = onConnectClick
+            onClick = {
+                if (!running && !smartConnectEnabled && selectedServer == null) {
+                    onConfigsClick()
+                } else {
+                    onConnectClick()
+                }
+            }
         )
 
         Text(
-            text = when { running -> "اتصال شما فعال است"; smartSearching -> "در حال جست‌وجوی بهترین کانفیگ"; else -> "برای اتصال لمس کنید" },
-            color = if (smartSearching) Color(0xFFFFD34D) else MaterialTheme.colorScheme.onBackground,
-            style = MaterialTheme.typography.titleMedium,
-            fontWeight = FontWeight.Bold
+            text = when {
+                running -> "اتصال شما برقرار است"
+                smartSearching -> "در حال جست‌وجوی بهترین مسیر"
+                else -> "برای شروع، هسته اتصال را لمس کن"
+            },
+            color = if (smartSearching) Color(0xFFFFD56D) else Color(0xFFF5F2FF),
+            fontSize = 17.sp,
+            fontWeight = FontWeight.ExtraBold
         )
         Text(
-            text = when { running -> "برای پایان ارتباط، دکمهٔ مرکزی را لمس کنید"; smartSearching -> "در حال سنجش پینگ سرورها و انتخاب بهترین مسیر"; else -> "با انتخاب کانفیگ، اتصال خود را آغاز کن" },
-            color = if (smartSearching) Color(0xFFFFD34D) else MaterialTheme.colorScheme.onSurfaceVariant,
-            style = MaterialTheme.typography.bodySmall
+            text = when {
+                running -> "برای پایان ارتباط، دکمه مرکزی را لمس کن"
+                smartSearching -> "سرورها در حال سنجش و مقایسه هستند"
+                smartConnectEnabled -> "مناسب‌ترین کانفیگ به‌صورت خودکار انتخاب می‌شود"
+                else -> "ابتدا کانفیگ دلخواهت را از فهرست دستی انتخاب کن"
+            },
+            color = if (smartSearching) Color(0xFFFFD56D) else Color(0xFF9BA9C4),
+            fontSize = 11.sp
         )
 
-        Spacer(Modifier.height(22.dp))
+        Spacer(Modifier.height(20.dp))
 
-        Card(
+        Surface(
             modifier = Modifier.fillMaxWidth(),
             shape = RoundedCornerShape(24.dp),
-            colors = CardDefaults.cardColors(
-                containerColor = MaterialTheme.colorScheme.surfaceContainer
-            ),
-            elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
+            color = Color(0xFF11182B),
+            border = androidx.compose.foundation.BorderStroke(
+                1.dp, Color.White.copy(alpha = 0.075f)
+            )
         ) {
-            Column(Modifier.padding(18.dp)) {
+            Column(Modifier.padding(17.dp)) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
-                            text = "کانفیگ انتخاب‌شده",
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            fontSize = 12.sp,
-                            fontWeight = FontWeight.Medium
+                            "ACTIVE ROUTE",
+                            color = Color(0xFF72E6DB),
+                            fontSize = 9.sp,
+                            fontWeight = FontWeight.ExtraBold,
+                            letterSpacing = 1.2.sp
                         )
-                        Spacer(Modifier.height(5.dp))
+                        Spacer(Modifier.height(4.dp))
                         Text(
-                            text = selectedServer?.remarks ?: "هنوز کانفیگی انتخاب نشده",
-                            color = MaterialTheme.colorScheme.onSurface,
-                            fontSize = 17.sp,
-                            fontWeight = FontWeight.Bold,
-                            maxLines = 2,
-                            overflow = TextOverflow.Ellipsis
+                            "مسیر انتخاب‌شده",
+                            color = Color(0xFF9BA9C4),
+                            fontSize = 11.sp
                         )
                     }
                     Surface(
-                        shape = RoundedCornerShape(13.dp),
-                        color = MaterialTheme.colorScheme.primary.copy(alpha = 0.14f)
+                        shape = RoundedCornerShape(30.dp),
+                        color = if (smartConnectEnabled) Color(0xFF29204A) else Color(0xFF15343B)
                     ) {
                         Text(
-                            text = selectedServer?.typeDescription ?: "بدون انتخاب",
-                            color = MaterialTheme.colorScheme.primary,
-                            fontSize = 11.sp,
-                            fontWeight = FontWeight.Bold,
-                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp)
+                            if (smartConnectEnabled) "هوشمند" else "دستی",
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp),
+                            color = if (smartConnectEnabled) Color(0xFFD7C8FF) else Color(0xFF77E9DF),
+                            fontSize = 10.sp,
+                            fontWeight = FontWeight.Bold
                         )
                     }
                 }
+                Spacer(Modifier.height(9.dp))
+                Text(
+                    selectedServer?.remarks
+                        ?: if (smartConnectEnabled) "بهترین مسیر پس از سنجش انتخاب می‌شود"
+                        else "هنوز کانفیگ دستی انتخاب نشده",
+                    color = Color(0xFFF0EEFF),
+                    fontSize = 16.sp,
+                    fontWeight = FontWeight.Bold,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis
+                )
+                Text(
+                    selectedServer?.typeDescription ?: "پروتکل و سرور پس از انتخاب نمایش داده می‌شود",
+                    color = Color(0xFF98A7C2),
+                    fontSize = 10.sp
+                )
 
                 Spacer(Modifier.height(14.dp))
                 Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(16.dp))
+                        .background(Color(0xFF0B1020))
+                        .padding(horizontal = 13.dp, vertical = 12.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            "REAL PING",
+                            color = Color(0xFF7F8DAA),
+                            fontSize = 8.sp,
+                            fontWeight = FontWeight.ExtraBold,
+                            letterSpacing = 1.sp
+                        )
+                        Text(
+                            pingStatusText,
+                            color = when {
+                                measuredPingMillis != null && measuredPingMillis >= 0L -> Color(0xFF5BE7C4)
+                                uiState.isTesting -> Color(0xFFFFD56D)
+                                else -> Color(0xFFADB8CC)
+                            },
+                            fontSize = 13.sp,
+                            fontWeight = FontWeight.ExtraBold,
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(8.dp))
+                                .clickable(enabled = running && !uiState.isTesting) {
+                                    mainViewModel.testCurrentServerRealPing()
+                                }
+                                .padding(vertical = 3.dp)
+                        )
+                    }
+                    Text(
+                        if (running) "TUNNEL ACTIVE" else "WAITING FOR ROUTE",
+                        color = if (running) Color(0xFF5BE7C4) else Color(0xFF7F8DAA),
+                        fontSize = 8.sp,
+                        fontWeight = FontWeight.Bold
+                    )
+                }
+
+                Spacer(Modifier.height(13.dp))
+                Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    horizontalArrangement = Arrangement.spacedBy(9.dp)
                 ) {
                     Button(
-                        onClick = onConfigsClick,
+                        onClick = {
+                            onSmartConnectChange(false)
+                            onConfigsClick()
+                        },
                         modifier = Modifier.weight(1f),
-                        shape = RoundedCornerShape(15.dp),
+                        shape = RoundedCornerShape(14.dp),
                         colors = ButtonDefaults.buttonColors(
-                            containerColor = MaterialTheme.colorScheme.primary,
-                            contentColor = Color(0xFF101827)
+                            containerColor = Color(0xFF242044),
+                            contentColor = Color(0xFFE1D7FF)
                         )
                     ) {
-                        Text("انتخاب کانفیگ", fontWeight = FontWeight.Bold)
+                        Text("انتخاب دستی", fontSize = 11.sp, fontWeight = FontWeight.Bold)
                     }
                     Button(
                         onClick = onCloudSyncClick,
                         modifier = Modifier.weight(1f),
-                        shape = RoundedCornerShape(15.dp),
+                        shape = RoundedCornerShape(14.dp),
                         colors = ButtonDefaults.buttonColors(
-                            containerColor = MaterialTheme.colorScheme.secondaryContainer,
-                            contentColor = MaterialTheme.colorScheme.onSecondaryContainer
+                            containerColor = Color(0xFF17383B),
+                            contentColor = Color(0xFF8CF0E5)
                         )
                     ) {
-                        Text("دریافت از سایت", fontWeight = FontWeight.Bold)
+                        Text("همگام‌سازی", fontSize = 11.sp, fontWeight = FontWeight.Bold)
                     }
                 }
             }
         }
 
-        Spacer(Modifier.height(10.dp))
+        Spacer(Modifier.height(13.dp))
+        Text(
+            "MOGHIMI NETWORK  /  SECURE BY DESIGN",
+            color = Color(0xFF586681),
+            fontSize = 8.sp,
+            fontWeight = FontWeight.Bold,
+            letterSpacing = 1.1.sp
+        )
+        Spacer(Modifier.height(8.dp))
     }
 }
 
@@ -655,125 +819,55 @@ private fun MoghimiConnectionOrb(
     connecting: Boolean,
     onClick: () -> Unit
 ) {
-    val transition = rememberInfiniteTransition(label = "moghimi-orb")
-    val pulse by transition.animateFloat(
-        initialValue = 0.94f,
-        targetValue = 1.05f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(if (connecting) 620 else 1900, easing = FastOutSlowInEasing),
-            repeatMode = RepeatMode.Reverse
-        ),
-        label = "orb-pulse"
-    )
-    val rotation by transition.animateFloat(
-        initialValue = 0f,
-        targetValue = 360f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(if (connecting) 2400 else 9000, easing = LinearEasing),
-            repeatMode = RepeatMode.Restart
-        ),
-        label = "orb-rotation"
-    )
-    val targetAccent = when { connected -> Color(0xFF55E5BC); connecting -> Color(0xFFFFD34D); else -> Color(0xFFB18CFF) }
+    val targetAccent = when {
+        connected -> Color(0xFF5BE7C4)
+        connecting -> Color(0xFFFFD56D)
+        else -> Color(0xFFA98BFF)
+    }
     val accent by animateColorAsState(
         targetValue = targetAccent,
-        animationSpec = tween(650, easing = FastOutSlowInEasing),
-        label = "orb-connection-color"
+        animationSpec = tween(520, easing = FastOutSlowInEasing),
+        label = "moghimi-core-accent"
     )
     val orbScale by animateFloatAsState(
-        targetValue = if (connected) 1.035f else 1f,
-        animationSpec = tween(520, easing = FastOutSlowInEasing),
-        label = "orb-connection-scale"
+        targetValue = if (connected) 1.025f else 1f,
+        animationSpec = tween(620, easing = FastOutSlowInEasing),
+        label = "moghimi-core-scale"
     )
-    val secondary = Color(0xFF7C5CFF)
 
     Box(
         modifier = Modifier
-            .size(264.dp)
+            .size(282.dp)
             .graphicsLayer {
                 scaleX = orbScale
                 scaleY = orbScale
             },
         contentAlignment = Alignment.Center
     ) {
-        Canvas(Modifier.fillMaxSize()) {
-            val c = Offset(size.width / 2f, size.height / 2f)
-            val radius = size.minDimension * 0.43f
-            drawCircle(
-                brush = Brush.radialGradient(
-                    colors = listOf(accent.copy(alpha = 0.22f), Color.Transparent),
-                    center = c,
-                    radius = radius * 1.25f
-                ),
-                radius = radius * 1.25f,
-                center = c
+        if (connecting || connected) {
+            MoghimiOrbAnimatedRings(
+                connected = connected,
+                accent = accent
             )
-            drawCircle(
-                color = accent.copy(alpha = 0.16f),
-                radius = radius * pulse,
-                center = c,
-                style = Stroke(width = 2.dp.toPx())
-            )
-            drawCircle(
-                color = secondary.copy(alpha = 0.24f),
-                radius = radius * 0.82f,
-                center = c,
-                style = Stroke(width = 1.4.dp.toPx())
-            )
-            drawCircle(
-                color = secondary.copy(alpha = 0.10f),
-                radius = radius * 1.12f * pulse,
-                center = c,
-                style = Stroke(width = 1.dp.toPx())
-            )
-            rotate(rotation, pivot = c) {
-                drawArc(
-                    color = accent.copy(alpha = 0.95f),
-                    startAngle = 205f,
-                    sweepAngle = 88f,
-                    useCenter = false,
-                    topLeft = Offset(c.x - radius, c.y - radius),
-                    size = Size(radius * 2f, radius * 2f),
-                    style = Stroke(width = 6.dp.toPx(), cap = StrokeCap.Round)
-                )
-                drawCircle(
-                    color = accent,
-                    radius = 4.dp.toPx(),
-                    center = Offset(c.x, c.y - radius)
-                )
-            }
-            rotate(-rotation * 0.62f, pivot = c) {
-                drawArc(
-                    color = secondary.copy(alpha = 0.9f),
-                    startAngle = 26f,
-                    sweepAngle = 68f,
-                    useCenter = false,
-                    topLeft = Offset(c.x - radius * 0.82f, c.y - radius * 0.82f),
-                    size = Size(radius * 1.64f, radius * 1.64f),
-                    style = Stroke(width = 4.dp.toPx(), cap = StrokeCap.Round)
-                )
-            }
+        } else {
+            MoghimiOrbIdleRings(accent = accent)
         }
 
         Column(
             modifier = Modifier
-                .size(154.dp)
-                .shadow(22.dp, CircleShape)
+                .size(164.dp)
+                .shadow(30.dp, CircleShape)
                 .clip(CircleShape)
                 .background(
-                    Brush.linearGradient(
-                        when {
-                            connected -> listOf(Color(0xFF164B4B), Color(0xFF182B48), Color(0xFF211B48))
-                            connecting -> listOf(Color(0xFF59421C), Color(0xFF302A3E), Color(0xFF111B36))
-                            else -> listOf(Color(0xFF39245F), Color(0xFF20264F), Color(0xFF111B36))
+                    Brush.radialGradient(
+                        colors = when {
+                            connected -> listOf(Color(0xFF1C4E4C), Color(0xFF102738), Color(0xFF0D1528))
+                            connecting -> listOf(Color(0xFF51401D), Color(0xFF25243A), Color(0xFF10172B))
+                            else -> listOf(Color(0xFF3B2E68), Color(0xFF202442), Color(0xFF0D1528))
                         }
                     )
                 )
-                .border(
-                    width = 2.dp,
-                    color = accent.copy(alpha = 0.82f),
-                    shape = CircleShape
-                )
+                .border(1.7.dp, accent.copy(alpha = 0.92f), CircleShape)
                 .clickable(
                     enabled = !connecting,
                     onClick = onClick,
@@ -786,32 +880,179 @@ private fun MoghimiConnectionOrb(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center
         ) {
-            if (connecting) {
-                Text(
-                    "⟳",
-                    color = Color.White,
-                    fontSize = 43.sp,
-                    fontWeight = FontWeight.Bold,
-                    modifier = Modifier.graphicsLayer { rotationZ = rotation }
-                )
-            } else {
-                Icon(
-                    painter = painterResource(
-                        if (connected) R.drawable.ic_stop_24dp else R.drawable.ic_play_24dp
-                    ),
-                    contentDescription = null,
-                    tint = Color.White,
-                    modifier = Modifier.size(37.dp)
-                )
-            }
-            Spacer(Modifier.height(7.dp))
             Text(
-                text = when { connecting -> "جست‌وجو"; connected -> "قطع اتصال"; else -> "اتصال" },
+                text = when {
+                    connecting -> "◌"
+                    connected -> "Ⅱ"
+                    else -> "⟶"
+                },
                 color = Color.White,
-                fontSize = 17.sp,
+                fontSize = 42.sp,
+                fontWeight = FontWeight.Light,
+                modifier = if (connecting) Modifier.graphicsLayer { rotationZ = 0f } else Modifier
+            )
+            Spacer(Modifier.height(5.dp))
+            Text(
+                text = when {
+                    connecting -> "در حال جست‌وجو"
+                    connected -> "قطع اتصال"
+                    else -> "اتصال"
+                },
+                color = Color.White,
+                fontSize = 13.sp,
                 fontWeight = FontWeight.ExtraBold
             )
+            Text(
+                text = when {
+                    connected -> "ONLINE"
+                    connecting -> "SCANNING"
+                    else -> "READY"
+                },
+                color = accent,
+                fontSize = 8.sp,
+                fontWeight = FontWeight.ExtraBold,
+                letterSpacing = 1.8.sp
+            )
         }
+    }
+}
+
+@Composable
+private fun MoghimiOrbAnimatedRings(
+    connected: Boolean,
+    accent: Color
+) {
+    val transition = rememberInfiniteTransition(label = "moghimi-route-motion")
+    val rotation by transition.animateFloat(
+        initialValue = 0f,
+        targetValue = 360f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(
+                durationMillis = if (connected) 18_000 else 2_400,
+                easing = LinearEasing
+            ),
+            repeatMode = RepeatMode.Restart
+        ),
+        label = "route-orbit-angle"
+    )
+    val pulse by transition.animateFloat(
+        initialValue = 0.94f,
+        targetValue = 1.045f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(
+                durationMillis = if (connected) 2_900 else 720,
+                easing = FastOutSlowInEasing
+            ),
+            repeatMode = RepeatMode.Reverse
+        ),
+        label = "route-energy-pulse"
+    )
+    val secondary = Color(0xFF69C9FF)
+
+    Canvas(Modifier.fillMaxSize()) {
+        val center = Offset(size.width / 2f, size.height / 2f)
+        val radius = size.minDimension * 0.405f
+        drawCircle(
+            brush = Brush.radialGradient(
+                colors = listOf(accent.copy(alpha = if (connected) 0.19f else 0.25f), Color.Transparent),
+                center = center,
+                radius = radius * 1.45f
+            ),
+            radius = radius * 1.45f,
+            center = center
+        )
+        drawCircle(
+            color = accent.copy(alpha = 0.18f),
+            radius = radius * pulse,
+            center = center,
+            style = Stroke(width = 1.8.dp.toPx())
+        )
+        drawCircle(
+            color = secondary.copy(alpha = 0.17f),
+            radius = radius * 0.82f,
+            center = center,
+            style = Stroke(width = 1.dp.toPx())
+        )
+        drawCircle(
+            color = Color.White.copy(alpha = 0.055f),
+            radius = radius * 1.14f,
+            center = center,
+            style = Stroke(width = 1.dp.toPx())
+        )
+        rotate(rotation, pivot = center) {
+            drawArc(
+                color = accent.copy(alpha = 0.98f),
+                startAngle = 198f,
+                sweepAngle = if (connected) 74f else 112f,
+                useCenter = false,
+                topLeft = Offset(center.x - radius, center.y - radius),
+                size = Size(radius * 2f, radius * 2f),
+                style = Stroke(width = 5.dp.toPx(), cap = StrokeCap.Round)
+            )
+            drawCircle(
+                color = Color.White,
+                radius = 3.2.dp.toPx(),
+                center = Offset(center.x, center.y - radius)
+            )
+        }
+        rotate(-rotation * 0.58f, pivot = center) {
+            drawArc(
+                color = secondary.copy(alpha = 0.92f),
+                startAngle = 18f,
+                sweepAngle = 54f,
+                useCenter = false,
+                topLeft = Offset(center.x - radius * 0.78f, center.y - radius * 0.78f),
+                size = Size(radius * 1.56f, radius * 1.56f),
+                style = Stroke(width = 3.dp.toPx(), cap = StrokeCap.Round)
+            )
+        }
+    }
+}
+
+@Composable
+private fun MoghimiOrbIdleRings(accent: Color) {
+    Canvas(Modifier.fillMaxSize()) {
+        val center = Offset(size.width / 2f, size.height / 2f)
+        val radius = size.minDimension * 0.405f
+        drawCircle(
+            brush = Brush.radialGradient(
+                colors = listOf(accent.copy(alpha = 0.17f), Color.Transparent),
+                center = center,
+                radius = radius * 1.45f
+            ),
+            radius = radius * 1.45f,
+            center = center
+        )
+        drawCircle(
+            color = accent.copy(alpha = 0.24f),
+            radius = radius,
+            center = center,
+            style = Stroke(width = 1.8.dp.toPx())
+        )
+        drawCircle(
+            color = Color(0xFF69C9FF).copy(alpha = 0.17f),
+            radius = radius * 0.82f,
+            center = center,
+            style = Stroke(width = 1.dp.toPx())
+        )
+        drawArc(
+            color = accent.copy(alpha = 0.78f),
+            startAngle = 202f,
+            sweepAngle = 72f,
+            useCenter = false,
+            topLeft = Offset(center.x - radius, center.y - radius),
+            size = Size(radius * 2f, radius * 2f),
+            style = Stroke(width = 4.dp.toPx(), cap = StrokeCap.Round)
+        )
+        drawArc(
+            color = Color(0xFF69C9FF).copy(alpha = 0.72f),
+            startAngle = 22f,
+            sweepAngle = 45f,
+            useCenter = false,
+            topLeft = Offset(center.x - radius * 0.78f, center.y - radius * 0.78f),
+            size = Size(radius * 1.56f, radius * 1.56f),
+            style = Stroke(width = 2.5.dp.toPx(), cap = StrokeCap.Round)
+        )
     }
 }
 
