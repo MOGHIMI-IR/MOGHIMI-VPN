@@ -1,6 +1,5 @@
 package com.v2ray.ang.ui.main
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -10,13 +9,10 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.Image
-import androidx.compose.ui.res.painterResource
-import com.v2ray.ang.R
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Surface
@@ -24,9 +20,8 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -37,126 +32,99 @@ fun MoghimiHomeHeader(
     serverCount: Int,
     onCloudSyncClick: () -> Unit
 ) {
-    val statusColor = if (isRunning) Color(0xFF55E0B3) else Color(0xFFFFD76A)
-    val statusText = if (isRunning) "متصل" else "قطع"
+    val lime = Color(0xFFC8FF38)
+    val ground = Color(0xFF10140D)
+    val panel = Color(0xFF171D12)
+    val muted = Color(0xFFADB69C)
+    val stateTint = if (isRunning) Color(0xFF7DE4C2) else Color(0xFFFFB85B)
 
-    Surface(
+    Column(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 10.dp),
-        shape = RoundedCornerShape(26.dp),
-        color = Color.Transparent,
-        shadowElevation = 12.dp,
-        border = BorderStroke(1.dp, Color.White.copy(alpha = 0.10f))
+            .padding(horizontal = 15.dp, vertical = 7.dp)
+            .background(ground, RoundedCornerShape(3.dp))
+            .border(1.dp, Color(0xFF5A6D47), RoundedCornerShape(3.dp))
+            .padding(horizontal = 13.dp, vertical = 12.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        Box(
-            modifier = Modifier
-                .background(
-                    Brush.linearGradient(
-                        colors = listOf(
-                            Color(0xFF101A33),
-                            Color(0xFF1A2B50),
-                            Color(0xFF302858)
-                        )
-                    )
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text(
+                    "PATH INVENTORY  /  04",
+                    color = lime,
+                    fontSize = 9.sp,
+                    fontWeight = FontWeight.Black,
+                    letterSpacing = 1.3.sp
                 )
-                .padding(horizontal = 18.dp, vertical = 17.dp)
-        ) {
-            Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically
+                Text(
+                    "آرشیو پیکربندی‌ها",
+                    color = Color(0xFFF2F4EB),
+                    fontSize = 17.sp,
+                    fontWeight = FontWeight.Black
+                )
+                Text(
+                    "MOGHIMI PRIVATE NETWORK",
+                    color = muted,
+                    fontSize = 8.sp,
+                    fontWeight = FontWeight.Bold,
+                    letterSpacing = 0.9.sp
+                )
+            }
+            Surface(
+                modifier = Modifier
+                    .size(54.dp)
+                    .clickable(onClick = onCloudSyncClick),
+                color = panel,
+                shape = RoundedCornerShape(3.dp),
+                border = androidx.compose.foundation.BorderStroke(1.dp, lime.copy(alpha = 0.45f))
+            ) {
+                Column(
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.Center
                 ) {
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(
-                            text = "مقیمیv2ray",
-                            color = Color.White,
-                            fontSize = 23.sp,
-                            fontWeight = FontWeight.Black
-                        )
-                        Text(
-                            text = "مدیریت کانفیگ‌ها و اتصال امن",
-                            color = Color(0xFFD6DFF4),
-                            fontSize = 12.sp,
-                            fontWeight = FontWeight.Medium
-                        )
-                    }
-                    Image(
-                        painter = painterResource(R.drawable.moghimi_logo),
-                        contentDescription = "نشان مقیمی",
-                        modifier = Modifier
-                            .size(68.dp)
-                            .clip(CircleShape)
-                    )
-                }
-
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Surface(
-                        shape = CircleShape,
-                        color = statusColor.copy(alpha = 0.14f),
-                        border = BorderStroke(1.dp, statusColor.copy(alpha = 0.42f))
-                    ) {
-                        Row(
-                            modifier = Modifier.padding(horizontal = 11.dp, vertical = 8.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(7.dp)
-                        ) {
-                            Box(
-                                modifier = Modifier
-                                    .size(7.dp)
-                                    .clip(CircleShape)
-                                    .background(statusColor)
-                            )
-                            Text(
-                                text = statusText,
-                                color = statusColor,
-                                fontSize = 12.sp,
-                                fontWeight = FontWeight.Bold
-                            )
-                        }
-                    }
-
-                    Spacer(modifier = Modifier.size(9.dp))
-                    Text(
-                        text = "$serverCount سرور مقیمی",
-                        color = Color(0xFFE2E8F7),
-                        fontSize = 12.sp,
-                        fontWeight = FontWeight.Medium,
-                        maxLines = 1
-                    )
-                    Spacer(modifier = Modifier.weight(1f))
-                    Surface(
-                        modifier = Modifier
-                            .heightIn(min = 44.dp)
-                            .clickable(onClick = onCloudSyncClick),
-                        shape = RoundedCornerShape(14.dp),
-                        color = Color(0xFF43547D),
-                        border = BorderStroke(1.dp, Color.White.copy(alpha = 0.12f))
-                    ) {
-                        Row(
-                            modifier = Modifier.padding(horizontal = 13.dp, vertical = 11.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(7.dp)
-                        ) {
-                            Text(
-                                text = "↻",
-                                color = Color.White,
-                                fontSize = 18.sp,
-                                fontWeight = FontWeight.Bold
-                            )
-                            Text(
-                                text = "همگام‌سازی",
-                                color = Color.White,
-                                fontSize = 11.sp,
-                                fontWeight = FontWeight.Bold
-                            )
-                        }
-                    }
+                    Text("⇣", color = lime, fontSize = 20.sp, fontWeight = FontWeight.Black)
+                    Text("SYNC", color = Color(0xFFF2F4EB), fontSize = 8.sp, fontWeight = FontWeight.Black)
                 }
             }
         }
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .background(panel, RoundedCornerShape(2.dp))
+                .padding(horizontal = 11.dp, vertical = 10.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Box(
+                Modifier
+                    .size(6.dp)
+                    .background(stateTint, CircleShape)
+            )
+            Spacer(Modifier.width(7.dp))
+            Text(
+                if (isRunning) "RELAY ACTIVE" else "RELAY STANDBY",
+                color = stateTint,
+                fontSize = 9.sp,
+                fontWeight = FontWeight.Black,
+                letterSpacing = 0.8.sp
+            )
+            Spacer(Modifier.weight(1f))
+            Text(
+                serverCount.toString().padStart(2, '0') + "  PATHS AVAILABLE",
+                color = muted,
+                fontSize = 9.sp,
+                fontWeight = FontWeight.Bold,
+                letterSpacing = 0.4.sp
+            )
+        }
+        Box(
+            Modifier
+                .fillMaxWidth()
+                .height(2.dp)
+                .background(
+                    Brush.horizontalGradient(
+                        listOf(lime, lime.copy(alpha = 0.12f), Color.Transparent)
+                    )
+                )
+        )
     }
 }

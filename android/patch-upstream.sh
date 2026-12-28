@@ -49,7 +49,7 @@ source = gradle.read_text(encoding="utf-8")
 for old, new, label in [
     ('applicationId = "com.v2ray.ang"', 'applicationId = "ir.moghimi.v2ray"', "applicationId"),
     ("versionCode = 760", 'versionCode = System.getenv("MOGHIMI_VERSION_CODE")?.toIntOrNull() ?: 1', "versionCode"),
-    ('versionName = "2.4.0"', 'versionName = "2.0.10"', "versionName"),
+    ('versionName = "2.4.0"', 'versionName = "2.0.11"', "versionName"),
 ]:
     if source.count(old) != 1:
         raise SystemExit(f"Expected one Gradle match for {label}")
@@ -111,40 +111,40 @@ start = theme.index("private val DarkColor = darkColorScheme(")
 marker = "\n)\n\n// Semantic Colors"
 end = theme.index(marker, start) + 2
 dark_scheme = """private val DarkColor = darkColorScheme(
-    primary = Color(0xFFFFD84D),
-    onPrimary = Color(0xFF111827),
-    primaryContainer = Color(0xFF51431C),
-    onPrimaryContainer = Color(0xFFFFEBA0),
-    secondary = Color(0xFFA98BFF),
-    onSecondary = Color(0xFF24164B),
-    secondaryContainer = Color(0xFF392B61),
-    onSecondaryContainer = Color(0xFFE8DEFF),
-    tertiary = Color(0xFF63DDB6),
-    onTertiary = Color(0xFF073A2C),
-    tertiaryContainer = Color(0xFF155342),
-    onTertiaryContainer = Color(0xFFB6F5DF),
+    primary = Color(0xFFCEFF4D),
+    onPrimary = Color(0xFF10140D),
+    primaryContainer = Color(0xFF39451D),
+    onPrimaryContainer = Color(0xFFE7F8B5),
+    secondary = Color(0xFF7DE4C2),
+    onSecondary = Color(0xFF08291F),
+    secondaryContainer = Color(0xFF1F4B39),
+    onSecondaryContainer = Color(0xFFC2F5DE),
+    tertiary = Color(0xFFFFB85B),
+    onTertiary = Color(0xFF30200A),
+    tertiaryContainer = Color(0xFF59401D),
+    onTertiaryContainer = Color(0xFFFFE0B4),
     error = Color(0xFFFFB4AB),
     errorContainer = Color(0xFF93000A),
     onError = Color(0xFF690005),
     onErrorContainer = Color(0xFFFFDAD6),
-    background = Color(0xFF0B1226),
-    onBackground = Color(0xFFF5F6FF),
-    surface = Color(0xFF111C35),
-    onSurface = Color(0xFFF5F6FF),
-    surfaceVariant = Color(0xFF243453),
-    onSurfaceVariant = Color(0xFFBAC6DF),
-    outline = Color(0xFF7180A1),
-    outlineVariant = Color(0xFF334363),
-    inverseSurface = Color(0xFFE6E9F2),
-    inverseOnSurface = Color(0xFF111827),
-    inversePrimary = Color(0xFF66551C),
+    background = Color(0xFF090C08),
+    onBackground = Color(0xFFF2F4EB),
+    surface = Color(0xFF171D12),
+    onSurface = Color(0xFFF2F4EB),
+    surfaceVariant = Color(0xFF20281A),
+    onSurfaceVariant = Color(0xFFADB69C),
+    outline = Color(0xFF73815E),
+    outlineVariant = Color(0xFF5A6D47),
+    inverseSurface = Color(0xFFE8EBDD),
+    inverseOnSurface = Color(0xFF10140D),
+    inversePrimary = Color(0xFF526D13),
     scrim = Color(0xFF000000),
-    surfaceTint = Color(0xFFFFD84D),
-    surfaceContainerLowest = Color(0xFF080E1D),
-    surfaceContainerLow = Color(0xFF0D1730),
-    surfaceContainer = Color(0xFF141F39),
-    surfaceContainerHigh = Color(0xFF1A2948),
-    surfaceContainerHighest = Color(0xFF243453),
+    surfaceTint = Color(0xFFCEFF4D),
+    surfaceContainerLowest = Color(0xFF080A07),
+    surfaceContainerLow = Color(0xFF10140D),
+    surfaceContainer = Color(0xFF171D12),
+    surfaceContainerHigh = Color(0xFF20281A),
+    surfaceContainerHighest = Color(0xFF293322),
 )"""
 theme = theme[:start] + dark_scheme + theme[end:]
 theme = theme.replace(
@@ -155,11 +155,12 @@ theme = theme.replace(
     "MmkvManager.decodeSettingsBool(AppConfig.PREF_DYNAMIC_COLOR, true)",
     "MmkvManager.decodeSettingsBool(AppConfig.PREF_DYNAMIC_COLOR, false)"
 )
-theme = theme.replace("val colorPing = Color(0xFF009966)", "val colorPing = Color(0xFF4CE0B2)")
-theme = theme.replace("val colorPingRed = Color(0xFFFF0099)", "val colorPingRed = Color(0xFFFF5578)")
-theme = theme.replace("val colorConfigType = Color(0xFFf97910)", "val colorConfigType = Color(0xFFA98BFF)")
-theme = theme.replace("val colorFabActive = Color(0xFFf97910)", "val colorFabActive = Color(0xFFFFD84D)")
-theme = theme.replace("val dividerColorDark = Color(0xFF424242)", "val dividerColorDark = Color(0xFF334363)")
+theme = theme.replace("val colorPing = Color(0xFF009966)", "val colorPing = Color(0xFF7DE4C2)")
+theme = theme.replace("val colorPingRed = Color(0xFFFF0099)", "val colorPingRed = Color(0xFFFF7569)")
+theme = theme.replace("val colorConfigType = Color(0xFFf97910)", "val colorConfigType = Color(0xFFC8FF38)")
+theme = theme.replace("val colorFabActive = Color(0xFFf97910)", "val colorFabActive = Color(0xFFC8FF38)")
+theme = theme.replace("val dividerColorDark = Color(0xFF424242)", "val dividerColorDark = Color(0xFF5A6D47)")
+
 font_imports = """import androidx.compose.material3.Typography
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
@@ -614,6 +615,406 @@ replace_once(
 pager = pager.replace("ItemDivider()", "Spacer(modifier = Modifier.height(6.dp))")
 pager_file.write_text(pager, encoding="utf-8")
 
+
+# Rebuild the upstream top bar as a compact Signal Atlas instrument header.
+top_bar_file = java / "ui/main/MainTopBar.kt"
+top_bar_source = top_bar_file.read_text(encoding="utf-8")
+extra_imports = [
+    "import androidx.compose.foundation.background",
+    "import androidx.compose.foundation.border",
+    "import androidx.compose.foundation.layout.Arrangement",
+    "import androidx.compose.foundation.layout.Column",
+    "import androidx.compose.foundation.layout.Row",
+    "import androidx.compose.foundation.layout.Spacer",
+    "import androidx.compose.foundation.layout.fillMaxWidth",
+    "import androidx.compose.foundation.layout.height",
+    "import androidx.compose.foundation.layout.padding",
+    "import androidx.compose.foundation.layout.size",
+    "import androidx.compose.foundation.layout.width",
+    "import androidx.compose.foundation.shape.RoundedCornerShape",
+    "import androidx.compose.material3.OutlinedTextField",
+    "import androidx.compose.material3.Surface",
+    "import androidx.compose.material3.Text",
+    "import androidx.compose.ui.graphics.Color",
+    "import androidx.compose.ui.text.font.FontWeight",
+    "import androidx.compose.ui.unit.sp",
+]
+for item in extra_imports:
+    if item not in top_bar_source.splitlines():
+        top_bar_source = top_bar_source.replace(
+            "import androidx.compose.foundation.layout.Box\n",
+            "import androidx.compose.foundation.layout.Box\n" + item + "\n",
+            1
+        )
+top_bar_start = top_bar_source.index("@Composable\nfun MainTopBar(")
+custom_top_bar = """
+@Composable
+fun MainTopBar(
+    isLoading: Boolean,
+    showSearch: Boolean,
+    searchQuery: String,
+    onSearchQueryChange: (String) -> Unit,
+    onSearchClose: () -> Unit,
+    onSearchToggle: (Boolean) -> Unit,
+    onMenuClick: () -> Unit,
+    onCloudSyncClick: () -> Unit,
+    onAction: (MainAction) -> Unit,
+    onMoreMenuAction: (MainMoreMenuAction) -> Unit
+) {
+    var showImportMenu by remember { mutableStateOf(false) }
+    var showMenu by remember { mutableStateOf(false) }
+    val importMenuScrollState = rememberScrollState()
+    val moreMenuScrollState = rememberScrollState()
+    val statusBarHeight = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
+    val navBarHeight = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+    val maxMenuHeight = LocalConfiguration.current.screenHeightDp.dp - statusBarHeight - navBarHeight - 20.dp
+
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .background(Color(0xFF090C08))
+            .padding(start = 13.dp, end = 13.dp, top = 7.dp, bottom = 7.dp)
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(2.dp)
+        ) {
+            IconButton(onClick = onMenuClick) {
+                Icon(
+                    painterResource(R.drawable.ic_menu_24dp),
+                    contentDescription = stringResource(R.string.acc_open_menu),
+                    tint = Color(0xFFC8FF38)
+                )
+            }
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    "PATH ARCHIVE  /  DATA SET",
+                    color = Color(0xFFC8FF38),
+                    fontSize = 9.sp,
+                    fontWeight = FontWeight.Black,
+                    letterSpacing = 1.15.sp
+                )
+                Text(
+                    if (showSearch) "جست‌وجوی مسیر" else "مدیریت مسیرها",
+                    color = Color(0xFFF2F4EB),
+                    fontSize = 16.sp,
+                    fontWeight = FontWeight.Black
+                )
+            }
+            IconButton(onClick = onCloudSyncClick) {
+                Icon(
+                    painterResource(R.drawable.ic_cloud_download_24dp),
+                    contentDescription = stringResource(R.string.moghimi_sync),
+                    tint = Color(0xFF7DE4C2)
+                )
+            }
+            if (!showSearch) {
+                IconButton(onClick = { onSearchToggle(true) }) {
+                    Icon(
+                        painterResource(R.drawable.ic_search_24dp),
+                        contentDescription = stringResource(R.string.acc_search),
+                        tint = Color(0xFFF2F4EB)
+                    )
+                }
+            } else {
+                IconButton(onClick = onSearchClose) {
+                    Icon(
+                        painterResource(R.drawable.ic_arrow_back_24dp),
+                        contentDescription = stringResource(R.string.acc_back),
+                        tint = Color(0xFFC8FF38)
+                    )
+                }
+            }
+            Box(modifier = Modifier.wrapContentSize(Alignment.TopEnd)) {
+                IconButton(onClick = { showImportMenu = true }) {
+                    Icon(
+                        painterResource(R.drawable.ic_add_24dp),
+                        contentDescription = stringResource(R.string.acc_add),
+                        tint = Color(0xFFC8FF38)
+                    )
+                }
+                DropdownMenu(
+                    expanded = showImportMenu,
+                    onDismissRequest = { showImportMenu = false },
+                    scrollState = importMenuScrollState,
+                    containerColor = Color(0xFF171D12),
+                    modifier = Modifier
+                        .heightIn(max = maxMenuHeight)
+                        .verticalScrollbar(importMenuScrollState)
+                ) {
+                    ImportMenuContent(
+                        onAction = { action ->
+                            showImportMenu = false
+                            onAction(action)
+                        }
+                    )
+                }
+            }
+            Box(modifier = Modifier.wrapContentSize(Alignment.TopEnd)) {
+                IconButton(onClick = { showMenu = true }) {
+                    Icon(
+                        painterResource(R.drawable.ic_more_vert_24dp),
+                        contentDescription = stringResource(R.string.acc_more),
+                        tint = Color(0xFFF2F4EB)
+                    )
+                }
+                DropdownMenu(
+                    expanded = showMenu,
+                    onDismissRequest = { showMenu = false },
+                    scrollState = moreMenuScrollState,
+                    containerColor = Color(0xFF171D12),
+                    modifier = Modifier
+                        .heightIn(max = maxMenuHeight)
+                        .verticalScrollbar(moreMenuScrollState)
+                ) {
+                    MoreMenuContent { action ->
+                        showMenu = false
+                        onMoreMenuAction(action)
+                    }
+                }
+            }
+        }
+        if (showSearch) {
+            Spacer(Modifier.height(5.dp))
+            OutlinedTextField(
+                value = searchQuery,
+                onValueChange = onSearchQueryChange,
+                modifier = Modifier.fillMaxWidth(),
+                singleLine = true,
+                placeholder = { Text(stringResource(R.string.menu_item_search)) }
+            )
+        }
+        Spacer(Modifier.height(6.dp))
+        Box(
+            Modifier
+                .fillMaxWidth()
+                .height(2.dp)
+                .background(
+                    androidx.compose.ui.graphics.Brush.horizontalGradient(
+                        listOf(Color(0xFFC8FF38), Color(0xFF35402A), Color.Transparent)
+                    )
+                )
+        )
+        if (isLoading) {
+            androidx.compose.material3.LinearProgressIndicator(
+                modifier = Modifier.fillMaxWidth().height(2.dp),
+                color = Color(0xFFC8FF38),
+                trackColor = Color(0xFF283222)
+            )
+        }
+    }
+}
+"""
+top_bar_source = top_bar_source[:top_bar_start] + custom_top_bar
+top_bar_file.write_text(top_bar_source, encoding="utf-8")
+
+# Use square, numbered group selectors instead of the upstream rounded folder pills.
+group_tabs_file = java / "ui/main/MainGroupTab.kt"
+group_tabs = group_tabs_file.read_text(encoding="utf-8")
+group_tabs = group_tabs.replace("private val TAB_BAR_PADDING = 3.dp", "private val TAB_BAR_PADDING = 4.dp")
+group_tabs = group_tabs.replace("private val TAB_SPACING = 2.dp", "private val TAB_SPACING = 5.dp")
+group_tabs = group_tabs.replace("private val TAB_HEIGHT = 30.dp", "private val TAB_HEIGHT = 42.dp")
+if "import androidx.compose.foundation.shape.RoundedCornerShape" not in group_tabs:
+    group_tabs = group_tabs.replace(
+        "import androidx.compose.foundation.shape.CircleShape\n",
+        "import androidx.compose.foundation.shape.CircleShape\nimport androidx.compose.foundation.shape.RoundedCornerShape\n",
+        1
+    )
+group_tabs = group_tabs.replace("shape = CircleShape,", "shape = RoundedCornerShape(3.dp),", 1)
+group_tabs = group_tabs.replace("shadowElevation = 3.dp", "shadowElevation = 0.dp")
+group_tabs = group_tabs.replace(".clip(CircleShape)", ".clip(RoundedCornerShape(3.dp))")
+group_tabs = group_tabs.replace(
+    ".background(if (selected) colors.primary.copy(alpha = 0.12f) else Color.Transparent)",
+    ".background(if (selected) Color(0xFF263419) else Color.Transparent)"
+)
+group_tabs = group_tabs.replace(
+    ".clip(CircleShape)\n                    .background(if (selected) colors.primary else colors.onSurfaceVariant.copy(alpha = 0.55f))",
+    ".clip(RoundedCornerShape(2.dp))\n                    .background(if (selected) Color(0xFFC8FF38) else Color(0xFF536047))"
+)
+group_tabs = group_tabs.replace(
+    "color = if (selected) colors.primary else colors.onSurfaceVariant,",
+    "color = if (selected) Color(0xFFC8FF38) else Color(0xFFADB69C),"
+)
+group_tabs = group_tabs.replace(
+    "color = if (selected) colors.onPrimary else colors.surface,",
+    "color = Color(0xFF090C08),"
+)
+group_tabs = group_tabs.replace(
+    "fontWeight = FontWeight.Medium,",
+    "fontWeight = if (selected) FontWeight.Black else FontWeight.Medium,",
+    1
+)
+group_tabs_file.write_text(group_tabs, encoding="utf-8")
+
+# Replace the generic server row with a path record. Keep all existing select/edit/share/delete actions.
+pager_file = java / "ui/main/MainServerPager.kt"
+pager = pager_file.read_text(encoding="utf-8")
+row_start = pager.index("@Composable\nprivate fun ServerListItem(")
+row_end = pager.index("\ninternal suspend fun PagerState.navigateToPageOptimized", row_start)
+new_server_row = """
+@Composable
+private fun ServerListItem(
+    row: ServerRowUiModel,
+    isSelected: Boolean,
+    doubleColumnDisplay: Boolean,
+    actions: ServerRowActions
+) {
+    val testResult = if (row.testDelayMillis == 0L) {
+        ""
+    } else {
+        stringResource(R.string.server_test_delay_value, row.testDelayMillis)
+    }
+    val selectedStateDescription = if (isSelected) {
+        stringResource(R.string.acc_selected_server)
+    } else {
+        null
+    }
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 10.dp, vertical = 4.dp)
+            .background(
+                if (isSelected) Color(0xFF263419) else Color(0xFF171D12),
+                RoundedCornerShape(3.dp)
+            )
+            .border(
+                1.dp,
+                if (isSelected) Color(0xFFC8FF38).copy(alpha = 0.75f) else Color(0xFF5A6D47),
+                RoundedCornerShape(3.dp)
+            )
+            .clip(RoundedCornerShape(3.dp))
+            .semantics {
+                if (selectedStateDescription != null) {
+                    stateDescription = selectedStateDescription
+                }
+            }
+            .clickable { actions.select(row.guid) }
+            .padding(start = 12.dp, end = 9.dp, top = 10.dp, bottom = 10.dp)
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    if (isSelected) "ACTIVE ROUTE / SELECTED" else "PATH NODE / AVAILABLE",
+                    color = if (isSelected) Color(0xFFC8FF38) else Color(0xFF76816B),
+                    fontSize = 8.sp,
+                    fontWeight = FontWeight.Black,
+                    letterSpacing = 0.9.sp
+                )
+                Spacer(Modifier.height(3.dp))
+                Text(
+                    row.remarks,
+                    style = MaterialTheme.typography.bodyLarge.copy(lineBreak = LineBreak.Paragraph),
+                    color = Color(0xFFF2F4EB),
+                    fontWeight = if (isSelected) FontWeight.Black else FontWeight.SemiBold,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+            if (doubleColumnDisplay) {
+                IconButton(onClick = { actions.more(row.guid, row.profile) }, Modifier.size(42.dp)) {
+                    Icon(
+                        painterResource(R.drawable.ic_more_vert_24dp),
+                        stringResource(R.string.acc_more),
+                        tint = Color(0xFFC8FF38),
+                        modifier = Modifier.size(21.dp)
+                    )
+                }
+            } else {
+                IconButton(onClick = { actions.share(row.guid, row.profile) }, Modifier.size(42.dp)) {
+                    Icon(
+                        painterResource(R.drawable.ic_share_24dp),
+                        stringResource(R.string.title_configuration_share),
+                        tint = Color(0xFFADB69C),
+                        modifier = Modifier.size(19.dp)
+                    )
+                }
+                IconButton(onClick = { actions.edit(row.guid, row.profile) }, Modifier.size(42.dp)) {
+                    Icon(
+                        painterResource(R.drawable.ic_edit_24dp),
+                        stringResource(R.string.acc_edit),
+                        tint = Color(0xFFADB69C),
+                        modifier = Modifier.size(19.dp)
+                    )
+                }
+                IconButton(onClick = { actions.remove(row.guid, row.remarks) }, Modifier.size(42.dp)) {
+                    Icon(
+                        painterResource(R.drawable.ic_delete_24dp),
+                        stringResource(R.string.acc_delete),
+                        tint = Color(0xFFFF7569),
+                        modifier = Modifier.size(19.dp)
+                    )
+                }
+            }
+        }
+        Spacer(Modifier.height(8.dp))
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .background(Color(0xFF0C110A), RoundedCornerShape(2.dp))
+                .padding(horizontal = 9.dp, vertical = 7.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            if (row.subscriptionBadge.isNotBlank()) {
+                Box(
+                    Modifier
+                        .background(Color(0xFFC8FF38), RoundedCornerShape(2.dp))
+                        .padding(horizontal = 6.dp, vertical = 3.dp)
+                ) {
+                    Text(
+                        row.subscriptionBadge.uppercase(),
+                        fontSize = 9.sp,
+                        fontWeight = FontWeight.Black,
+                        color = Color(0xFF090C08)
+                    )
+                }
+                Spacer(Modifier.width(7.dp))
+            }
+            Text(
+                row.statistics,
+                Modifier.weight(1f),
+                style = MaterialTheme.typography.bodyMedium,
+                color = Color(0xFFADB69C),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+            Text(
+                row.typeDescription,
+                modifier = Modifier.padding(start = 6.dp),
+                style = MaterialTheme.typography.bodySmall,
+                color = Color(0xFFC8FF38),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+        }
+        Spacer(Modifier.height(7.dp))
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(
+                "LATENCY / REAL TEST",
+                color = Color(0xFF76816B),
+                fontSize = 8.sp,
+                fontWeight = FontWeight.Black,
+                letterSpacing = 0.7.sp,
+                modifier = Modifier.weight(1f)
+            )
+            Text(
+                testResult.ifBlank { "NOT TESTED" },
+                style = MaterialTheme.typography.bodySmall,
+                color = if (row.testDelayMillis < 0L) Color(0xFFFF7569) else Color(0xFF7DE4C2),
+                fontWeight = FontWeight.Black,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+        }
+    }
+}
+"""
+pager = pager[:row_start] + new_server_row + pager[row_end:];
+pager_file.write_text(pager, encoding="utf-8")
+
 # Automatic cloud sync at app launch, manually from toolbar, and periodically in background.
 main_activity_file = java / "ui/main/MainActivity.kt"
 activity = main_activity_file.read_text(encoding="utf-8")
@@ -661,11 +1062,12 @@ replace_once(
     """        MainScreen(
             mainViewModel = mainViewModel,
             onAction = { action ->""",
-    """        MainScreen(
+    """        MoghimiRootScreen(
             mainViewModel = mainViewModel,
             onCloudSyncClick = { syncMoghimiConfigs(autoSelect = true, silent = false) },
+            onSmartConnectClick = { searching -> startSmartConnection(searching) },
             onAction = { action ->""",
-    "cloud sync callback into screen"
+    "wire custom Moghimi dashboard into the real Activity"
 )
 
 activity = main_activity_file.read_text(encoding="utf-8")
@@ -799,12 +1201,13 @@ launcher.write_text(
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
-    <path android:fillColor="#0B1226" android:pathData="M0,0h108v108h-108z" />
-    <path android:fillColor="#FFD84D"
-        android:pathData="M12,82V26h13l17,23 17,-23h13v56H57V51L42,70 27,51v31z" />
-    <path android:fillColor="#A98BFF"
-        android:pathData="M81,32h13v8H82v28h12V57h-8v-8h17v21c0,5 -4,9 -9,9H81c-5,0 -9,-4 -9,-9V41c0,-5 4,-9 9,-9z" />
-    <path android:fillColor="#A98BFF" android:pathData="M91,18a5,5 0,1 0,0.1 0z" />
+    <path android:fillColor="#080B16" android:pathData="M0,0h108v108h-108z" />
+    <path android:fillColor="#111A2D" android:pathData="M54,8a46,46 0,1 0,0 92a46,46 0,0 0,0 -92z" />
+    <path android:fillColor="#00000000" android:strokeColor="#65E6DC"
+        android:strokeWidth="2.4" android:pathData="M54,14a40,40 0,1 0,0 80a40,40 0,0 0,0 -80z" />
+    <path android:fillColor="#B49CFF"
+        android:pathData="M27,70V38h8l19,20 19,-20h8v32h-9V51L54,69 36,51v19z" />
+    <path android:fillColor="#65E6DC" android:pathData="M79,26a5,5 0,1 0,0.1 0z" />
 </vector>
 """,
     encoding="utf-8"
@@ -900,6 +1303,21 @@ replace_once(
         if (showSpeedStats && (!zeroSpeed || !lastZeroSpeed)) {""",
     "record exact Xray outbound upload and download deltas"
 )
+
+# Give VPN and ordinary service notifications the same monochrome Moghimi mark.
+notification_file = java / "handler/NotificationManager.kt"
+notification_source = notification_file.read_text(encoding="utf-8")
+notification_source = notification_source.replace(
+    "R.drawable.ic_stat_name", "R.drawable.ic_moghimi_stat"
+)
+notification_file.write_text(notification_source, encoding="utf-8")
+
+notification_helper_file = java / "helper/NotificationHelper.kt"
+notification_helper = notification_helper_file.read_text(encoding="utf-8")
+notification_helper = notification_helper.replace(
+    "R.drawable.ic_stat_name", "R.drawable.ic_moghimi_stat"
+)
+notification_helper_file.write_text(notification_helper, encoding="utf-8")
 
 print("Moghimi branding and Xray traffic meter patch applied.")
 PY
@@ -1159,26 +1577,28 @@ replace_once(
 )
 replace_once(
     pager_file,
-    """                } else {
-                    IconButton(onClick = { actions.share(row.guid, row.profile) }, Modifier.size(36.dp)) {
+    """            } else {
+                IconButton(onClick = { actions.share(row.guid, row.profile) }, Modifier.size(42.dp)) {
+                    Icon(
+                        painterResource(R.drawable.ic_share_24dp),
+                        stringResource(R.string.title_configuration_share),
+                        tint = Color(0xFFADB69C),
+                        modifier = Modifier.size(19.dp)
+                    )
+                }
+                IconButton(onClick = { actions.edit(row.guid, row.profile) }, Modifier.size(42.dp)) {""",
+    """            } else {
+                if (actions.allowShareActions) {
+                    IconButton(onClick = { actions.share(row.guid, row.profile) }, Modifier.size(42.dp)) {
                         Icon(
                             painterResource(R.drawable.ic_share_24dp),
                             stringResource(R.string.title_configuration_share),
-                            Modifier.size(24.dp)
+                            tint = Color(0xFFADB69C),
+                            modifier = Modifier.size(19.dp)
                         )
                     }
-                    IconButton(onClick = { actions.edit(row.guid, row.profile) }, Modifier.size(36.dp)) {""",
-    """                } else {
-                    if (actions.allowShareActions) {
-                        IconButton(onClick = { actions.share(row.guid, row.profile) }, Modifier.size(36.dp)) {
-                            Icon(
-                                painterResource(R.drawable.ic_share_24dp),
-                                stringResource(R.string.title_configuration_share),
-                                Modifier.size(24.dp)
-                            )
-                        }
-                    }
-                    IconButton(onClick = { actions.edit(row.guid, row.profile) }, Modifier.size(36.dp)) {""",
+                }
+                IconButton(onClick = { actions.edit(row.guid, row.profile) }, Modifier.size(42.dp)) {""",
     "hide share shortcut for Moghimi server rows"
 )
 
@@ -1423,6 +1843,187 @@ replace_once(
         if (!registered) return""",
     "reset reconnect state on unregister"
 )
+
+
+
+# Apply the Moghimi Studio design system to every Compose Activity, including
+# subscription, routing, app-proxy, server-editor and advanced-settings screens.
+theme_file = java / "ui/compose/Theme.kt"
+app = project / "app"
+theme = theme_file.read_text(encoding="utf-8")
+studio_dark = """private val DarkColor = darkColorScheme(
+    primary = Color(0xFFB7A2FF),
+    onPrimary = Color(0xFF171322),
+    primaryContainer = Color(0xFF302B49),
+    onPrimaryContainer = Color(0xFFF3F1FA),
+    secondary = Color(0xFF8FD3F4),
+    onSecondary = Color(0xFF10202A),
+    secondaryContainer = Color(0xFF213B50),
+    onSecondaryContainer = Color(0xFFD8F1FF),
+    tertiary = Color(0xFF83DDBB),
+    onTertiary = Color(0xFF0B251D),
+    tertiaryContainer = Color(0xFF1E493B),
+    onTertiaryContainer = Color(0xFFD0F8E8),
+    error = Color(0xFFFF817F),
+    errorContainer = Color(0xFF4A232B),
+    onError = Color(0xFF321014),
+    onErrorContainer = Color(0xFFFFE1E0),
+    background = Color(0xFF0B0C13),
+    onBackground = Color(0xFFF3F1FA),
+    surface = Color(0xFF151827),
+    onSurface = Color(0xFFF3F1FA),
+    surfaceVariant = Color(0xFF202438),
+    onSurfaceVariant = Color(0xFFB5B4C6),
+    outline = Color(0xFF777B94),
+    outlineVariant = Color(0xFF343A55),
+    inverseSurface = Color(0xFFF3F1FA),
+    inverseOnSurface = Color(0xFF151827),
+    inversePrimary = Color(0xFF62509A),
+    scrim = Color(0xFF000000),
+    surfaceTint = Color(0xFFB7A2FF),
+    surfaceContainerLowest = Color(0xFF090A10),
+    surfaceContainerLow = Color(0xFF10121D),
+    surfaceContainer = Color(0xFF151827),
+    surfaceContainerHigh = Color(0xFF1D2133),
+    surfaceContainerHighest = Color(0xFF252A3D),
+)"""
+import re
+theme, dark_count = re.subn(
+    r"private val DarkColor = darkColorScheme\([\s\S]*?\n\)",
+    lambda _: studio_dark,
+    theme,
+    count=1
+)
+if dark_count != 1:
+    raise SystemExit("Could not replace the global dark Material color scheme")
+theme, default_count = re.subn(
+    r"darkTheme: Boolean = resolveDarkTheme\(\)",
+    "darkTheme: Boolean = true",
+    theme,
+    count=1
+)
+if default_count != 1:
+    raise SystemExit("Could not set the Studio dark appearance as the default")
+theme, scheme_count = re.subn(
+    r"    val colorScheme = when \{[\s\S]*?\n    \}\n    val snackbarController",
+    "    val colorScheme = DarkColor\\n    val snackbarController",
+    theme,
+    count=1
+)
+if scheme_count != 1:
+    raise SystemExit("Could not lock the app-wide Material palette to Studio colors")
+theme = theme.replace(
+    "isAppearanceLightStatusBars = !darkTheme",
+    "isAppearanceLightStatusBars = false"
+).replace(
+    "isAppearanceLightNavigationBars = !darkTheme",
+    "isAppearanceLightNavigationBars = false"
+)
+theme_file.write_text(theme, encoding="utf-8")
+
+# Match native Activity transition/window surfaces with the Compose palette.
+for theme_path in (
+    app / "src/main/res/values/themes.xml",
+    app / "src/main/res/values-night/themes.xml",
+):
+    if not theme_path.exists():
+        continue
+    native_theme = theme_path.read_text(encoding="utf-8")
+    native_theme = native_theme.replace("#FFFFFFFF", "#FF0B0C13")
+    native_theme = native_theme.replace("#FF1C1B1F", "#FF0B0C13")
+    theme_path.write_text(native_theme, encoding="utf-8")
+
+print("Moghimi Studio global Material palette applied to all Compose screens.")
+
+
+
+# Turn the shared page header and preference rows into the Studio component language.
+components_file = java / "ui/compose/Components.kt"
+components = components_file.read_text(encoding="utf-8")
+components = components.replace(
+    "import androidx.compose.foundation.clickable\n",
+    "import androidx.compose.foundation.clickable\nimport androidx.compose.foundation.layout.Arrangement\n",
+    1
+)
+old_header_title = """            title = {
+                if (isSearchActive) {
+                    SearchInputField(
+                        query = searchQuery,
+                        onQueryChange = onSearchQueryChange,
+                        placeholder = searchPlaceholder
+                    )
+                } else {
+                    Text(text = title)
+                }
+            },"""
+new_header_title = """            title = {
+                Column(verticalArrangement = Arrangement.spacedBy(1.dp)) {
+                    Text(
+                        text = "MOGHIMI / STUDIO",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.secondary,
+                        letterSpacing = 1.15.sp
+                    )
+                    if (isSearchActive) {
+                        SearchInputField(
+                            query = searchQuery,
+                            onQueryChange = onSearchQueryChange,
+                            placeholder = searchPlaceholder
+                        )
+                    } else {
+                        Text(
+                            text = title,
+                            style = MaterialTheme.typography.titleMedium,
+                            color = MaterialTheme.colorScheme.onSurface,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                }
+            },"""
+if components.count(old_header_title) != 1:
+    raise SystemExit("Could not locate shared AppTopBar title slot")
+components = components.replace(old_header_title, new_header_title, 1)
+components_file.write_text(components, encoding="utf-8")
+
+settings_item_file = java / "ui/compose/SettingsItem.kt"
+settings_items = settings_item_file.read_text(encoding="utf-8")
+settings_items = settings_items.replace(
+    "import androidx.compose.foundation.clickable\n",
+    "import androidx.compose.foundation.clickable\nimport androidx.compose.foundation.background\nimport androidx.compose.foundation.shape.RoundedCornerShape\n",
+    1
+)
+settings_items = settings_items.replace(
+    "import androidx.compose.ui.draw.rotate\n",
+    "import androidx.compose.ui.draw.rotate\nimport androidx.compose.ui.draw.clip\n",
+    1
+)
+old_row_modifier = """        modifier = modifier
+            .fillMaxWidth()
+            .then(if (onClick != null) Modifier.clickable(enabled = enabled, onClick = onClick) else Modifier)
+            .padding(16.dp),"""
+new_row_modifier = """        modifier = modifier
+            .fillMaxWidth()
+            .padding(horizontal = 10.dp, vertical = 3.dp)
+            .clip(RoundedCornerShape(14.dp))
+            .background(MaterialTheme.colorScheme.surfaceContainerLow)
+            .then(if (onClick != null) Modifier.clickable(enabled = enabled, onClick = onClick) else Modifier)
+            .padding(horizontal = 15.dp, vertical = 13.dp),"""
+if settings_items.count(old_row_modifier) != 1:
+    raise SystemExit("Could not locate shared settings item row")
+settings_items = settings_items.replace(old_row_modifier, new_row_modifier, 1)
+settings_item_file.write_text(settings_items, encoding="utf-8")
+
+# Replace inherited signal colors as well as surfaces; no upstream orange/grey accents remain.
+theme = theme.replace("Color(0xFF009966)", "Color(0xFF83DDBB)")
+theme = theme.replace("Color(0xFFFF0099)", "Color(0xFFFF817F)")
+theme = theme.replace("Color(0xFFf97910)", "Color(0xFFB7A2FF)")
+theme = theme.replace("Color(0xFF9C9C9C)", "Color(0xFF777B94)")
+theme = theme.replace("Color(0xFF646464)", "Color(0xFF454A62)")
+theme = theme.replace("Color(0xFF424242)", "Color(0xFF343A55)")
+theme_file.write_text(theme, encoding="utf-8")
+
+print("Shared Studio header, preference rows and semantic colors applied.")
 
 
 PY

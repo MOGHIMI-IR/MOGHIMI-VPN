@@ -395,7 +395,7 @@ object MoghimiLicenseManager {
         "device_not_registered" -> "برای این دستگاه حساب قبلی ثبت نشده است."
         "update_required" -> {
             val latest = mutableState.value.latestApkUrl
-                ?: "https://atrwhvyhopifugphfcpe.supabase.co/storage/v1/object/public/app-releases/MoghimiV2Ray_2.0.10_arm64-v8a.apk"
+                ?: "https://atrwhvyhopifugphfcpe.supabase.co/storage/v1/object/public/app-releases/MoghimiV2Ray_2.0.11_arm64-v8a.apk"
             "نسخهٔ برنامه قدیمی شده است. برای ادامه، نسخهٔ جدید را از این لینک دریافت کن: $latest"
         }
         "invalid_or_expired_code" -> "کد فعال‌سازی نامعتبر یا منقضی شده است."
