@@ -4,7 +4,7 @@
 
 **کلاینت بومی اندروید برای اتصال V2Ray با همگام‌سازی کانفیگ‌های سایت مقیمی**
 
-[🌐 ورود به سایت رسمی](https://moghimi-ir.github.io/MG_V2RAY/) · [⬇️ دانلود مستقیم نسخه ۲.۰.۱۱ ARM64 از Supabase](https://atrwhvyhopifugphfcpe.supabase.co/storage/v1/object/public/app-releases/MoghimiV2Ray_2.0.11_arm64-v8a.apk) · [📦 انتشارها در GitHub Releases](https://github.com/MOGHIMI-IR/MOGHIMI-VPN/releases)
+[🌐 ورود به سایت رسمی](https://moghimi-ir.github.io/MG_V2RAY/) · [⬇️ دانلود مستقیم نسخه ۲.۰.۱۱ ARM64 از Supabase](https://atrwhvyhopifugphfcpe.supabase.co/storage/v1/object/public/app-releases/MoghimiV2Ray_2.0.12_arm64-v8a.apk) · [📦 انتشارها در GitHub Releases](https://github.com/MOGHIMI-IR/MOGHIMI-VPN/releases)
 
 </div>
 
@@ -12,12 +12,12 @@
 
 ## 📲 آخرین نسخه
 
-**Moghimi V2Ray 2.0.11 · Beta · ARM64**  
-**Version Code: 4000164**
+**Moghimi V2Ray 2.0.12 · Beta · ARM64**  
+**Version Code: 4000165**
 
 | روش دریافت | لینک |
 |---|---|
-| ⭐ دانلود مستقیم · Supabase | [دانلود APK نسخه ۲.۰.۱۱](https://atrwhvyhopifugphfcpe.supabase.co/storage/v1/object/public/app-releases/MoghimiV2Ray_2.0.11_arm64-v8a.apk) |
+| ⭐ دانلود مستقیم · Supabase | [دانلود APK نسخه ۲.۰.۱۱](https://atrwhvyhopifugphfcpe.supabase.co/storage/v1/object/public/app-releases/MoghimiV2Ray_2.0.12_arm64-v8a.apk) |
 | دانلود از GitHub | [دریافت آخرین APK](https://github.com/MOGHIMI-IR/MOGHIMI-VPN/releases) |
 | سایر خروجی‌ها و سوابق | [مشاهده همه نسخه‌ها](https://github.com/MOGHIMI-IR/MOGHIMI-VPN/releases) |
 
@@ -72,7 +72,7 @@
 
 ## 🧪 وضعیت انتشار و آزمایش
 
-نسخه **۲.۰.۱۱ (Build 164 / Beta 164)** در GitHub Releases منتشر شده است. تست‌های واحد، ساخت APK، امضای پایدار، checksum، انتشار Release و آپلود فایل در Supabase با تطبیق SHA-256 موفق بوده‌اند.
+نسخه **۲.۰.۱۱ (Build 165 / Beta 165)** در GitHub Releases منتشر شده است. تست‌های واحد، ساخت APK، امضای پایدار، checksum، انتشار Release و آپلود فایل در Supabase با تطبیق SHA-256 موفق بوده‌اند.
 
 در این انتشار، CI وجود فایل native مربوط به TUN، امضای پایدار، تولید checksum، انتشار GitHub Release، آپلود فایل در Supabase و تطبیق بایت‌به‌بایت SHA-256 را با موفقیت بررسی کرده است. آزمایش نهایی اتصال، جابه‌جایی شبکه و بازیابی تونل روی مدل‌های مختلف گوشی همچنان باید روی دستگاه واقعی انجام شود؛ بنابراین نسخه با برچسب Beta منتشر شده است. آزمایش نهایی اتصال و بازیابی شبکه روی مدل‌های مختلف گوشی همچنان باید روی دستگاه واقعی انجام شود. این نسخه با برچسب **Beta** منتشر شده و نباید به‌عنوان نسخه‌ای که روی تمام دستگاه‌ها آزمایش شده معرفی شود.
 
