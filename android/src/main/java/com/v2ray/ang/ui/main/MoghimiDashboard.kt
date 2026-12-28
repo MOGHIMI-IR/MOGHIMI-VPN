@@ -81,6 +81,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
 import com.v2ray.ang.R
+import com.v2ray.ang.MoghimiLicenseManager
+import com.v2ray.ang.MoghimiLicenseUiState
 
 @Composable
 fun MoghimiRootScreen(
@@ -211,7 +213,8 @@ fun MoghimiRootScreen(
                             }
                         },
                         onConfigsClick = { selectedTab = 1 },
-                        onCloudSyncClick = onCloudSyncClick
+                        onCloudSyncClick = onCloudSyncClick,
+                        onAccountClick = { selectedTab = 2 }
                     )
                     1 -> {
                         if (license.isRegistered && license.accessAllowed) {
@@ -387,9 +390,11 @@ private fun MoghimiConnectionPage(
     onSmartConnectChange: (Boolean) -> Unit,
     onConnectClick: () -> Unit,
     onConfigsClick: () -> Unit,
-    onCloudSyncClick: () -> Unit
+    onCloudSyncClick: () -> Unit,
+    onAccountClick: () -> Unit
 ) {
     val uiState by mainViewModel.uiState.collectAsStateWithLifecycle()
+    val license by MoghimiLicenseManager.state.collectAsStateWithLifecycle()
     val selectedGroupFlow = remember(mainViewModel, uiState.selectedGroupId) {
         mainViewModel.serverGroupState(uiState.selectedGroupId)
     }
@@ -819,6 +824,12 @@ private fun MoghimiConnectionPage(
             }
         }
 
+        Spacer(Modifier.height(14.dp))
+        MoghimiQuotaDock(
+            license = license,
+            onAccountClick = onAccountClick
+        )
+
         Spacer(Modifier.height(13.dp))
         Text(
             "MOGHIMI NETWORK  /  SECURE BY DESIGN",
@@ -828,6 +839,365 @@ private fun MoghimiConnectionPage(
             letterSpacing = 1.1.sp
         )
         Spacer(Modifier.height(8.dp))
+    }
+}
+
+@Composable
+private fun MoghimiQuotaDock(
+    license: MoghimiLicenseUiState,
+    onAccountClick: () -> Unit
+) {
+    val freeLimit = license.freeLimitBytes.coerceAtLeast(1L)
+    val freeUsed = license.freeUsedBytes.coerceAtLeast(0L)
+    val freeProgress = (freeUsed.toDouble() / freeLimit.toDouble())
+        .toFloat().coerceIn(0f, 1f)
+    val accountStatus = when {
+        !license.isRegistered -> "حساب ثبت نشده"
+        !license.networkAvailable -> "نمایش اطلاعات ذخیره‌شده"
+        license.error != null -> "وضعیت نامشخص"
+        license.isLoading && !license.isServerVerified -> "در حال بررسی حساب"
+        license.accessAllowed -> "اشتراک فعال"
+        else -> "نیازمند تمدید"
+    }
+    val statusColor = when {
+        !license.isRegistered -> Color(0xFFA9B6CE)
+        !license.networkAvailable || license.error != null -> Color(0xFFFFD16E)
+        license.accessAllowed -> Color(0xFF66E6C1)
+        else -> Color(0xFFFF8B9A)
+    }
+
+    Surface(
+        modifier = Modifier
+            .fillMaxWidth()
+            .graphicsLayer {
+                rotationX = 2.2f
+                cameraDistance = 20f * density
+            }
+            .shadow(22.dp, RoundedCornerShape(27.dp)),
+        shape = RoundedCornerShape(27.dp),
+        color = Color.Transparent,
+        border = androidx.compose.foundation.BorderStroke(
+            1.dp, Color(0xFF9C8CDA).copy(alpha = 0.26f)
+        )
+    ) {
+        Box(
+            modifier = Modifier
+                .background(
+                    Brush.linearGradient(
+                        colors = listOf(
+                            Color(0xFF242044),
+                            Color(0xFF17253C),
+                            Color(0xFF101A2D)
+                        )
+                    )
+                )
+                .padding(17.dp)
+        ) {
+            Canvas(Modifier.matchParentSize()) {
+                val glowCenter = Offset(size.width * 0.08f, size.height * 0.08f)
+                drawCircle(
+                    brush = Brush.radialGradient(
+                        colors = listOf(
+                            Color(0xFF77E9DF).copy(alpha = 0.15f),
+                            Color.Transparent
+                        ),
+                        center = glowCenter,
+                        radius = size.minDimension * 0.9f
+                    ),
+                    radius = size.minDimension * 0.9f,
+                    center = glowCenter
+                )
+                drawCircle(
+                    color = Color.White.copy(alpha = 0.035f),
+                    radius = size.minDimension * 0.42f,
+                    center = Offset(size.width * 0.98f, size.height * 0.02f),
+                    style = Stroke(width = 1.dp.toPx())
+                )
+            }
+            Column {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            "ACCOUNT  /  DATA CORE",
+                            color = Color(0xFF80E9E0),
+                            fontSize = 10.sp,
+                            fontWeight = FontWeight.ExtraBold,
+                            letterSpacing = 1.15.sp
+                        )
+                        Spacer(Modifier.height(4.dp))
+                        Text(
+                            if (license.isRegistered) "@" + license.username else "حساب دستگاه",
+                            color = Color(0xFFF3F1FF),
+                            fontSize = 17.sp,
+                            fontWeight = FontWeight.Black,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                    Surface(
+                        shape = RoundedCornerShape(30.dp),
+                        color = statusColor.copy(alpha = 0.13f),
+                        border = androidx.compose.foundation.BorderStroke(
+                            1.dp, statusColor.copy(alpha = 0.32f)
+                        )
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 7.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            Box(
+                                Modifier.size(6.dp).clip(CircleShape).background(statusColor)
+                            )
+                            Text(
+                                accountStatus,
+                                color = statusColor,
+                                fontSize = 10.sp,
+                                fontWeight = FontWeight.Bold
+                            )
+                        }
+                    }
+                }
+
+                Spacer(Modifier.height(16.dp))
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(15.dp)
+                ) {
+                    MoghimiQuotaRing(
+                        progress = if (license.isRegistered) freeProgress else 0f,
+                        accent = if (license.isRegistered) Color(0xFF72E9DE) else Color(0xFF8794AE),
+                        centerLabel = if (license.isRegistered) {
+                            (freeProgress * 100f).toInt().toString() + "%"
+                        } else {
+                            "—"
+                        }
+                    )
+                    Column(
+                        modifier = Modifier.weight(1f),
+                        verticalArrangement = Arrangement.spacedBy(7.dp)
+                    ) {
+                        Text(
+                            if (license.isRegistered) {
+                                MoghimiLicenseManager.formatBytes(license.totalRemainingBytes)
+                            } else {
+                                "ورود به حساب"
+                            },
+                            color = Color(0xFFF3F2FF),
+                            fontSize = 21.sp,
+                            fontWeight = FontWeight.Black
+                        )
+                        Text(
+                            if (license.isRegistered) "حجم باقی‌مانده‌ی قابل استفاده" else {
+                                "برای مشاهده و مدیریت سهمیه وارد پروفایل شو"
+                            },
+                            color = Color(0xFFAAB8D0),
+                            fontSize = 11.sp,
+                            lineHeight = 17.sp
+                        )
+                        if (license.isRegistered) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                MoghimiQuotaMetric(
+                                    modifier = Modifier.weight(1f),
+                                    label = "رایگان",
+                                    value = MoghimiLicenseManager.formatBytes(
+                                        license.freeRemainingBytes
+                                    ),
+                                    accent = Color(0xFF77E8DE)
+                                )
+                                MoghimiQuotaMetric(
+                                    modifier = Modifier.weight(1f),
+                                    label = "خریداری‌شده",
+                                    value = MoghimiLicenseManager.formatBytes(
+                                        license.paidRemainingBytes
+                                    ),
+                                    accent = Color(0xFFB9A4FF)
+                                )
+                            }
+                        } else {
+                            Text(
+                                "ثبت حساب و بازیابی دستگاه",
+                                color = Color(0xFFBBAAFF),
+                                fontSize = 11.sp,
+                                fontWeight = FontWeight.Bold
+                            )
+                        }
+                    }
+                }
+
+                if (license.isRegistered) {
+                    Spacer(Modifier.height(14.dp))
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            "مصرف سهمیه رایگان",
+                            color = Color(0xFFAEBBD2),
+                            fontSize = 10.sp,
+                            fontWeight = FontWeight.SemiBold
+                        )
+                        Spacer(Modifier.weight(1f))
+                        Text(
+                            MoghimiLicenseManager.formatBytes(freeUsed) + " / " +
+                                MoghimiLicenseManager.formatBytes(license.freeLimitBytes),
+                            color = Color(0xFFE6EAF7),
+                            fontSize = 10.sp,
+                            fontWeight = FontWeight.Bold
+                        )
+                    }
+                    Spacer(Modifier.height(6.dp))
+                    Box(
+                        Modifier
+                            .fillMaxWidth()
+                            .height(5.dp)
+                            .clip(RoundedCornerShape(10.dp))
+                            .background(Color.White.copy(alpha = 0.10f))
+                    ) {
+                        Box(
+                            Modifier
+                                .fillMaxWidth(freeProgress)
+                                .height(5.dp)
+                                .clip(RoundedCornerShape(10.dp))
+                                .background(
+                                    Brush.horizontalGradient(
+                                        listOf(Color(0xFF72E9DE), Color(0xFFB49CFF))
+                                    )
+                                )
+                        )
+                    }
+                    if (!license.networkAvailable || license.error != null) {
+                        Spacer(Modifier.height(7.dp))
+                        Text(
+                            "مقادیر آخرین همگام‌سازی نمایش داده می‌شوند؛ پس از اتصال، وضعیت تازه می‌شود.",
+                            color = Color(0xFFFFD37B),
+                            fontSize = 10.sp,
+                            lineHeight = 15.sp
+                        )
+                    }
+                }
+
+                Spacer(Modifier.height(15.dp))
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(15.dp))
+                        .background(Color(0xFF090F20).copy(alpha = 0.72f))
+                        .clickable(onClick = onAccountClick)
+                        .padding(horizontal = 13.dp, vertical = 12.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        if (license.isRegistered) "مدیریت حساب، بسته‌ها و فعال‌سازی" else "ثبت یا بازیابی حساب",
+                        modifier = Modifier.weight(1f),
+                        color = Color(0xFFE8E3FF),
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.Bold
+                    )
+                    Text(
+                        "مشاهده  ←",
+                        color = Color(0xFF83EADF),
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.ExtraBold
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun MoghimiQuotaMetric(
+    modifier: Modifier = Modifier,
+    label: String,
+    value: String,
+    accent: Color
+) {
+    Surface(
+        modifier = modifier,
+        color = Color(0xFF0B1324).copy(alpha = 0.74f),
+        shape = RoundedCornerShape(12.dp),
+        border = androidx.compose.foundation.BorderStroke(
+            1.dp, accent.copy(alpha = 0.19f)
+        )
+    ) {
+        Column(
+            modifier = Modifier.padding(horizontal = 9.dp, vertical = 8.dp),
+            verticalArrangement = Arrangement.spacedBy(3.dp)
+        ) {
+            Text(
+                label,
+                color = accent,
+                fontSize = 9.sp,
+                fontWeight = FontWeight.ExtraBold
+            )
+            Text(
+                value,
+                color = Color(0xFFE9EDF9),
+                fontSize = 11.sp,
+                fontWeight = FontWeight.Bold,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+        }
+    }
+}
+
+@Composable
+private fun MoghimiQuotaRing(
+    progress: Float,
+    accent: Color,
+    centerLabel: String
+) {
+    val animatedProgress by animateFloatAsState(
+        targetValue = progress.coerceIn(0f, 1f),
+        animationSpec = tween(650, easing = FastOutSlowInEasing),
+        label = "moghimi-quota-progress"
+    )
+    Box(
+        modifier = Modifier.size(82.dp),
+        contentAlignment = Alignment.Center
+    ) {
+        Canvas(Modifier.fillMaxSize()) {
+            val strokeWidth = 7.dp.toPx()
+            val inset = strokeWidth / 2f
+            val arcSize = Size(size.width - strokeWidth, size.height - strokeWidth)
+            val topLeft = Offset(inset, inset)
+            drawCircle(
+                color = Color.White.copy(alpha = 0.10f),
+                radius = (size.minDimension - strokeWidth) / 2f,
+                style = Stroke(strokeWidth)
+            )
+            drawArc(
+                brush = Brush.sweepGradient(
+                    listOf(accent, Color(0xFFB49CFF), accent)
+                ),
+                startAngle = -90f,
+                sweepAngle = animatedProgress * 360f,
+                useCenter = false,
+                topLeft = topLeft,
+                size = arcSize,
+                style = Stroke(strokeWidth, cap = StrokeCap.Round)
+            )
+            drawCircle(
+                color = accent.copy(alpha = 0.08f),
+                radius = size.minDimension * 0.34f
+            )
+        }
+        Text(
+            centerLabel,
+            color = Color(0xFFF3F1FF),
+            fontSize = 15.sp,
+            fontWeight = FontWeight.Black
+        )
     }
 }
 
@@ -859,6 +1229,10 @@ private fun MoghimiConnectionOrb(
             .graphicsLayer {
                 scaleX = orbScale
                 scaleY = orbScale
+                // Restrained perspective adds physical depth without a heavy 3D runtime.
+                rotationX = 4.5f
+                rotationY = -2.0f
+                cameraDistance = 18f * density
             },
         contentAlignment = Alignment.Center
     ) {
