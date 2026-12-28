@@ -654,7 +654,7 @@ private fun MoghimiConnectionPage(
                 if (!running && !smartConnectEnabled && selectedServer == null) {
                     onConfigsClick()
                 } else {
-                    if (!running) serviceStarting = true
+                    if (!running && !smartConnectEnabled) serviceStarting = true
                     onConnectClick()
                 }
             }
