@@ -85,7 +85,7 @@ private object MoghimiVisual {
     val panel = Color(0xFF171D12)
     val raised = Color(0xFF20281A)
     val deep = Color(0xFF0C110A)
-    val line = Color(0xFF35402A)
+    val line = Color(0xFF5A6D47)
     val lineSoft = Color(0xFF283222)
     val primary = Color(0xFFC8FF38)
     val primaryBright = Color(0xFFD8FF72)
