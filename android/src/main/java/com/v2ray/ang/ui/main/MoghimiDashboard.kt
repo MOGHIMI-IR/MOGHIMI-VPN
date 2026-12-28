@@ -852,6 +852,8 @@ private fun MoghimiStudioRoutes(
     var query by rememberSaveable { mutableStateOf("") }
     var showImport by remember { mutableStateOf(false) }
     var showTools by remember { mutableStateOf(false) }
+    var showManual by remember { mutableStateOf(false) }
+    var showRemoveAllConfirm by remember { mutableStateOf(false) }
     var removeTarget by remember { mutableStateOf<ServersCache?>(null) }
     var actionTarget by remember { mutableStateOf<ServersCache?>(null) }
     val selectedGroup = ui.selectedGroupId
@@ -1014,11 +1016,42 @@ private fun MoghimiStudioRoutes(
                     }
                     StudioDialogAction("ساخت پروفایل دستی", "MANUAL") {
                         showImport = false
-                        onAction(MainAction.ImportManually(EConfigType.VLESS.value))
+                        showManual = true
                     }
                 }
             },
             confirmButton = { TextButton(onClick = { showImport = false }) { Text("بستن", color = MoghimiStudio.muted) } }
+        )
+    }
+
+    if (showManual) {
+        val protocols = listOf(
+            EConfigType.VLESS,
+            EConfigType.VMESS,
+            EConfigType.TROJAN,
+            EConfigType.SHADOWSOCKS,
+            EConfigType.WIREGUARD,
+            EConfigType.HYSTERIA2,
+            EConfigType.SOCKS,
+            EConfigType.HTTP,
+            EConfigType.MASQUE,
+            EConfigType.CUSTOM
+        )
+        AlertDialog(
+            onDismissRequest = { showManual = false },
+            containerColor = MoghimiStudio.panel,
+            title = { Text("نوع پروفایل", color = MoghimiStudio.text, fontWeight = FontWeight.Black) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                    protocols.forEach { protocol ->
+                        StudioDialogAction(protocol.name, protocol.name) {
+                            showManual = false
+                            onAction(MainAction.ImportManually(protocol.value))
+                        }
+                    }
+                }
+            },
+            confirmButton = { TextButton(onClick = { showManual = false }) { Text("بستن", color = MoghimiStudio.muted) } }
         )
     }
 
@@ -1045,9 +1078,33 @@ private fun MoghimiStudioRoutes(
                         showTools = false
                         onAction(MainAction.RemoveInvalidServers)
                     }
+                    StudioDialogAction("حذف همه مسیرهای این مجموعه", "DELETE", destructive = true) {
+                        showTools = false
+                        showRemoveAllConfirm = true
+                    }
                 }
             },
             confirmButton = { TextButton(onClick = { showTools = false }) { Text("بستن", color = MoghimiStudio.muted) } }
+        )
+    }
+
+    if (showRemoveAllConfirm) {
+        AlertDialog(
+            onDismissRequest = { showRemoveAllConfirm = false },
+            containerColor = MoghimiStudio.panel,
+            title = { Text("پاک‌سازی مجموعه", color = MoghimiStudio.text, fontWeight = FontWeight.Black) },
+            text = { Text("تمام مسیرهای قابل مشاهده در این مجموعه حذف شوند؟", color = MoghimiStudio.muted) },
+            confirmButton = {
+                TextButton(onClick = {
+                    onAction(MainAction.RemoveAllServers)
+                    showRemoveAllConfirm = false
+                }) { Text("حذف همه", color = MoghimiStudio.red) }
+            },
+            dismissButton = {
+                TextButton(onClick = { showRemoveAllConfirm = false }) {
+                    Text("انصراف", color = MoghimiStudio.muted)
+                }
+            }
         )
     }
 
