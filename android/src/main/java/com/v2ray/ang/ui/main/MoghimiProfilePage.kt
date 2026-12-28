@@ -56,7 +56,7 @@ private object MoghimiProfileVisual {
     val ground = Color(0xFF10140D)
     val panel = Color(0xFF171D12)
     val raised = Color(0xFF20281A)
-    val line = Color(0xFF35402A)
+    val line = Color(0xFF5A6D47)
     val lineSoft = Color(0xFF283222)
     val lime = Color(0xFFC8FF38)
     val mint = Color(0xFF7DE4C2)
