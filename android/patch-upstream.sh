@@ -1935,6 +1935,96 @@ for theme_path in (
 print("Moghimi Studio global Material palette applied to all Compose screens.")
 
 
+
+# Turn the shared page header and preference rows into the Studio component language.
+components_file = java / "ui/compose/Components.kt"
+components = components_file.read_text(encoding="utf-8")
+components = components.replace(
+    "import androidx.compose.foundation.clickable\n",
+    "import androidx.compose.foundation.clickable\nimport androidx.compose.foundation.layout.Arrangement\n",
+    1
+)
+old_header_title = """            title = {
+                if (isSearchActive) {
+                    SearchInputField(
+                        query = searchQuery,
+                        onQueryChange = onSearchQueryChange,
+                        placeholder = searchPlaceholder
+                    )
+                } else {
+                    Text(text = title)
+                }
+            },"""
+new_header_title = """            title = {
+                Column(verticalArrangement = Arrangement.spacedBy(1.dp)) {
+                    Text(
+                        text = "MOGHIMI / STUDIO",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.secondary,
+                        letterSpacing = 1.15.sp
+                    )
+                    if (isSearchActive) {
+                        SearchInputField(
+                            query = searchQuery,
+                            onQueryChange = onSearchQueryChange,
+                            placeholder = searchPlaceholder
+                        )
+                    } else {
+                        Text(
+                            text = title,
+                            style = MaterialTheme.typography.titleMedium,
+                            color = MaterialTheme.colorScheme.onSurface,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                }
+            },"""
+if components.count(old_header_title) != 1:
+    raise SystemExit("Could not locate shared AppTopBar title slot")
+components = components.replace(old_header_title, new_header_title, 1)
+components_file.write_text(components, encoding="utf-8")
+
+settings_item_file = java / "ui/compose/SettingsItem.kt"
+settings_items = settings_item_file.read_text(encoding="utf-8")
+settings_items = settings_items.replace(
+    "import androidx.compose.foundation.clickable\n",
+    "import androidx.compose.foundation.clickable\nimport androidx.compose.foundation.background\nimport androidx.compose.foundation.shape.RoundedCornerShape\n",
+    1
+)
+settings_items = settings_items.replace(
+    "import androidx.compose.ui.draw.rotate\n",
+    "import androidx.compose.ui.draw.rotate\nimport androidx.compose.ui.draw.clip\n",
+    1
+)
+old_row_modifier = """        modifier = modifier
+            .fillMaxWidth()
+            .then(if (onClick != null) Modifier.clickable(enabled = enabled, onClick = onClick) else Modifier)
+            .padding(16.dp),"""
+new_row_modifier = """        modifier = modifier
+            .fillMaxWidth()
+            .padding(horizontal = 10.dp, vertical = 3.dp)
+            .clip(RoundedCornerShape(14.dp))
+            .background(MaterialTheme.colorScheme.surfaceContainerLow)
+            .then(if (onClick != null) Modifier.clickable(enabled = enabled, onClick = onClick) else Modifier)
+            .padding(horizontal = 15.dp, vertical = 13.dp),"""
+if settings_items.count(old_row_modifier) != 1:
+    raise SystemExit("Could not locate shared settings item row")
+settings_items = settings_items.replace(old_row_modifier, new_row_modifier, 1)
+settings_item_file.write_text(settings_items, encoding="utf-8")
+
+# Replace inherited signal colors as well as surfaces; no upstream orange/grey accents remain.
+theme = theme.replace("Color(0xFF009966)", "Color(0xFF83DDBB)")
+theme = theme.replace("Color(0xFFFF0099)", "Color(0xFFFF817F)")
+theme = theme.replace("Color(0xFFf97910)", "Color(0xFFB7A2FF)")
+theme = theme.replace("Color(0xFF9C9C9C)", "Color(0xFF777B94)")
+theme = theme.replace("Color(0xFF646464)", "Color(0xFF454A62)")
+theme = theme.replace("Color(0xFF424242)", "Color(0xFF343A55)")
+theme_file.write_text(theme, encoding="utf-8")
+
+print("Shared Studio header, preference rows and semantic colors applied.")
+
+
 PY
 
 echo "Prepared branded Android source under $PROJECT"
