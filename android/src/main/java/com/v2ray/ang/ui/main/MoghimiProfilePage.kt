@@ -4,6 +4,7 @@ import android.content.Intent
 import android.net.Uri
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -15,13 +16,12 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
@@ -51,6 +51,22 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
+private object MoghimiProfileVisual {
+    val void = Color(0xFF090C08)
+    val ground = Color(0xFF10140D)
+    val panel = Color(0xFF171D12)
+    val raised = Color(0xFF20281A)
+    val line = Color(0xFF35402A)
+    val lineSoft = Color(0xFF283222)
+    val lime = Color(0xFFC8FF38)
+    val mint = Color(0xFF7DE4C2)
+    val amber = Color(0xFFFFB85B)
+    val red = Color(0xFFFF7569)
+    val text = Color(0xFFF2F4EB)
+    val muted = Color(0xFFADB69C)
+    val faint = Color(0xFF76816B)
+}
+
 @Composable
 fun MoghimiProfilePage() {
     val context = LocalContext.current
@@ -74,295 +90,413 @@ fun MoghimiProfilePage() {
         }
     }
 
+    val statusText = when {
+        !license.networkAvailable -> "OFFLINE CACHE"
+        license.error != null -> "STATUS UNKNOWN"
+        license.isLoading && !license.isServerVerified -> "VERIFYING"
+        license.accessAllowed -> "ACCESS ACTIVE"
+        else -> "ACCESS EXHAUSTED"
+    }
+    val statusColor = when {
+        !license.networkAvailable || license.error != null -> MoghimiProfileVisual.amber
+        license.accessAllowed -> MoghimiProfileVisual.mint
+        else -> MoghimiProfileVisual.red
+    }
+    val allUsed = license.freeUsedBytes + license.paidUsedBytes
+    val allGranted = (license.freeLimitBytes + license.paidGrantedBytes).coerceAtLeast(1L)
+    val allProgress = (allUsed.toDouble() / allGranted.toDouble()).toFloat().coerceIn(0f, 1f)
+    val freeProgress = (
+        license.freeUsedBytes.toDouble() / license.freeLimitBytes.coerceAtLeast(1L).toDouble()
+    ).toFloat().coerceIn(0f, 1f)
+    val paidProgress = (
+        license.paidUsedBytes.toDouble() / license.paidGrantedBytes.coerceAtLeast(1L).toDouble()
+    ).toFloat().coerceIn(0f, 1f)
+
     Column(
-        modifier = Modifier.fillMaxSize()
-            .background(
-                Brush.verticalGradient(
-                    listOf(
-                        Color(0xFF090D1C),
-                        Color(0xFF121A31),
-                        Color(0xFF0A1426)
-                    )
-                )
-            )
+        modifier = Modifier
+            .fillMaxSize()
+            .background(MoghimiProfileVisual.void)
             .verticalScroll(rememberScrollState())
-            .padding(horizontal = 18.dp, vertical = 16.dp),
-        verticalArrangement = Arrangement.spacedBy(13.dp)
+            .padding(horizontal = 18.dp, vertical = 17.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Column(modifier = Modifier.weight(1f)) {
+            Column(Modifier.weight(1f)) {
                 Text(
-                    "ACCOUNT  /  QUOTA CONTROL",
-                    color = Color(0xFF72E8DE),
-                    fontSize = 10.sp,
-                    fontWeight = FontWeight.ExtraBold,
-                    letterSpacing = 1.15.sp
+                    "IDENTITY / DATA VAULT  02",
+                    color = MoghimiProfileVisual.lime,
+                    fontSize = 9.sp,
+                    fontWeight = FontWeight.Black,
+                    letterSpacing = 1.4.sp
                 )
                 Text(
-                    "مرکز حساب",
-                    color = Color(0xFFF3F1FF),
-                    fontSize = 26.sp,
+                    "هویت و اعتبار",
+                    color = MoghimiProfileVisual.text,
+                    fontSize = 25.sp,
                     fontWeight = FontWeight.Black
                 )
                 Text(
-                    "اشتراک، دستگاه و سهمیه‌ی ترافیک",
-                    color = Color(0xFFA8B5CF),
-                    fontSize = 12.sp
+                    "حساب دستگاه، سهمیه و مجوز دسترسی",
+                    color = MoghimiProfileVisual.muted,
+                    fontSize = 11.sp
                 )
             }
-            Surface(
-                shape = RoundedCornerShape(17.dp),
-                color = Color(0xFF202744),
-                border = androidx.compose.foundation.BorderStroke(
-                    1.dp, Color(0xFFA995FF).copy(alpha = 0.3f)
-                )
+            Column(
+                modifier = Modifier
+                    .border(1.dp, MoghimiProfileVisual.line, RoundedCornerShape(3.dp))
+                    .background(MoghimiProfileVisual.panel)
+                    .padding(horizontal = 12.dp, vertical = 9.dp),
+                horizontalAlignment = Alignment.End
             ) {
-                Column(
-                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally
-                ) {
-                    Text("MG", color = Color(0xFFBBAAFF), fontSize = 18.sp, fontWeight = FontWeight.Black)
-                    Text("SECURE", color = Color(0xFF80E8DF), fontSize = 8.sp, fontWeight = FontWeight.ExtraBold)
-                }
+                Text("MG / ID", color = MoghimiProfileVisual.lime, fontSize = 13.sp, fontWeight = FontWeight.Black)
+                Text("LOCAL DEVICE", color = MoghimiProfileVisual.faint, fontSize = 8.sp, fontWeight = FontWeight.Bold)
             }
         }
 
         if (!license.isRegistered) {
-            Card(
+            Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .border(
-                        1.dp,
-                        Color(0xFF95A9D0).copy(alpha = 0.16f),
-                        RoundedCornerShape(25.dp)
-                    ),
-                shape = RoundedCornerShape(25.dp),
-                colors = CardDefaults.cardColors(containerColor = Color(0xFF141E35)),
-                elevation = CardDefaults.cardElevation(defaultElevation = 6.dp)
+                    .background(MoghimiProfileVisual.panel, RoundedCornerShape(3.dp))
+                    .border(1.dp, MoghimiProfileVisual.line, RoundedCornerShape(3.dp))
+                    .padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Text("ساخت پروفایل دستگاه", color = MaterialTheme.colorScheme.onSurface,
-                        style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-                    Text("برای فعال‌شدن سهمیه رایگان، نام کاربری تلگرام را دقیق وارد کن. شماره موبایل اختیاری است.",
-                        color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
-                    OutlinedTextField(
-                        value = username, onValueChange = { username = it.trimStart('@') },
-                        modifier = Modifier.fillMaxWidth(), label = { Text("نام کاربری تلگرام") },
-                        placeholder = { Text("username") }, singleLine = true
-                    )
-                    OutlinedTextField(
-                        value = phone, onValueChange = { phone = it.filter(Char::isDigit).take(11) },
-                        modifier = Modifier.fillMaxWidth(), label = { Text("شماره موبایل (اختیاری)") },
-                        placeholder = { Text("09xxxxxxxxx") }, singleLine = true,
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone)
-                    )
-                    error?.let { Text(it, color = MaterialTheme.colorScheme.error, fontSize = 12.sp) }
-                    Button(
-                        onClick = {
-                            busy = true; error = null; message = null
-                            scope.launch {
-                                try {
-                                    withContext(Dispatchers.IO) {
-                                        MoghimiLicenseManager.register(context, username, phone.ifBlank { null })
-                                    }
-                                    message = "پروفایل دستگاه ثبت شد."
-                                } catch (e: Exception) {
-                                    error = e.localizedMessage ?: "ثبت پروفایل انجام نشد."
-                                } finally { busy = false }
-                            }
-                        },
-                        modifier = Modifier.fillMaxWidth(), enabled = !busy && username.isNotBlank(),
-                        colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary)
-                    ) { Text(if (busy) "در حال ثبت…" else "ثبت پروفایل و دریافت سهمیه", fontWeight = FontWeight.Bold) }
-                    OutlinedButton(
-                        onClick = {
-                            recoveryBusy = true
-                            error = null
-                            message = null
-                            scope.launch {
-                                try {
-                                    val recovered = withContext(Dispatchers.IO) {
-                                        MoghimiLicenseManager.recoverProfile(context)
-                                    }
-                                    message = if (recovered) "حساب قبلی این دستگاه بازیابی شد."
-                                        else "برای این دستگاه حساب قبلی پیدا نشد؛ در صورت اولین استفاده، پروفایل جدید بساز."
-                                } catch (e: Exception) {
-                                    error = e.localizedMessage ?: "بازیابی حساب انجام نشد."
-                                } finally {
-                                    recoveryBusy = false
+                Text("NEW IDENTITY / 01", color = MoghimiProfileVisual.lime, fontSize = 9.sp, fontWeight = FontWeight.Black)
+                Text("ساخت پروفایل دستگاه", color = MoghimiProfileVisual.text, fontSize = 17.sp, fontWeight = FontWeight.Bold)
+                Text(
+                    "نام کاربری تلگرام را وارد کن تا حساب دستگاه ثبت و سهمیه رایگان فعال شود. شماره موبایل اختیاری است.",
+                    color = MoghimiProfileVisual.muted,
+                    fontSize = 11.sp,
+                    lineHeight = 18.sp
+                )
+                OutlinedTextField(
+                    value = username,
+                    onValueChange = { username = it.trimStart('@') },
+                    modifier = Modifier.fillMaxWidth(),
+                    label = { Text("نام کاربری تلگرام") },
+                    placeholder = { Text("username") },
+                    singleLine = true
+                )
+                OutlinedTextField(
+                    value = phone,
+                    onValueChange = { phone = it.filter(Char::isDigit).take(11) },
+                    modifier = Modifier.fillMaxWidth(),
+                    label = { Text("شماره موبایل (اختیاری)") },
+                    placeholder = { Text("09xxxxxxxxx") },
+                    singleLine = true,
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone)
+                )
+                error?.let { MoghimiProfileMessage(it, MoghimiProfileVisual.red) }
+                Button(
+                    onClick = {
+                        busy = true
+                        error = null
+                        message = null
+                        scope.launch {
+                            try {
+                                withContext(Dispatchers.IO) {
+                                    MoghimiLicenseManager.register(context, username, phone.ifBlank { null })
                                 }
+                                message = "پروفایل دستگاه ثبت شد."
+                            } catch (e: Exception) {
+                                error = e.localizedMessage ?: "ثبت پروفایل انجام نشد."
+                            } finally {
+                                busy = false
                             }
-                        },
-                        modifier = Modifier.fillMaxWidth(),
-                        enabled = !busy && !recoveryBusy
-                    ) {
-                        Text(if (recoveryBusy) "در حال شناسایی دستگاه…" else "بازیابی خودکار حساب قبلی")
-                    }
+                        }
+                    },
+                    modifier = Modifier.fillMaxWidth().height(52.dp),
+                    enabled = !busy && username.isNotBlank(),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = MoghimiProfileVisual.lime,
+                        contentColor = MoghimiProfileVisual.void
+                    ),
+                    shape = RoundedCornerShape(3.dp)
+                ) {
+                    Text(if (busy) "در حال ثبت…" else "ثبت پروفایل و دریافت سهمیه", fontWeight = FontWeight.Black)
+                }
+                OutlinedButton(
+                    onClick = {
+                        recoveryBusy = true
+                        error = null
+                        message = null
+                        scope.launch {
+                            try {
+                                val recovered = withContext(Dispatchers.IO) {
+                                    MoghimiLicenseManager.recoverProfile(context)
+                                }
+                                message = if (recovered) {
+                                    "حساب قبلی این دستگاه بازیابی شد."
+                                } else {
+                                    "برای این دستگاه حساب قبلی پیدا نشد؛ در صورت اولین استفاده، پروفایل جدید بساز."
+                                }
+                            } catch (e: Exception) {
+                                error = e.localizedMessage ?: "بازیابی حساب انجام نشد."
+                            } finally {
+                                recoveryBusy = false
+                            }
+                        }
+                    },
+                    modifier = Modifier.fillMaxWidth().height(50.dp),
+                    enabled = !busy && !recoveryBusy,
+                    shape = RoundedCornerShape(3.dp)
+                ) {
+                    Text(if (recoveryBusy) "در حال شناسایی دستگاه…" else "بازیابی خودکار حساب قبلی")
                 }
             }
         } else {
-            Card(
+            Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .border(
-                        1.dp,
-                        Color(0xFF95A9D0).copy(alpha = 0.16f),
-                        RoundedCornerShape(25.dp)
-                    ),
-                shape = RoundedCornerShape(25.dp),
-                colors = CardDefaults.cardColors(containerColor = Color(0xFF141E35)),
-                elevation = CardDefaults.cardElevation(defaultElevation = 6.dp)
+                    .background(MoghimiProfileVisual.panel, RoundedCornerShape(3.dp))
+                    .border(1.dp, MoghimiProfileVisual.line, RoundedCornerShape(3.dp))
+                    .padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
-                Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Column(Modifier.weight(1f)) {
-                            Text("@" + license.username, color = MaterialTheme.colorScheme.onSurface,
-                                style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
-                            Text(if (license.phone.isBlank()) "شماره‌ای ثبت نشده" else license.phone,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
-                        }
-                        val statusLabel = when {
-                            !license.networkAvailable -> "بدون اینترنت"
-                            license.error != null -> "وضعیت نامشخص"
-                            license.isLoading && !license.isServerVerified -> "در حال بررسی"
-                            license.accessAllowed -> "فعال"
-                            else -> "نیازمند اشتراک"
-                        }
-                        val statusColor = when {
-                            !license.networkAvailable || license.error != null -> Color(0xFFFFC66D)
-                            license.accessAllowed -> Color(0xFF69E2BB)
-                            else -> MaterialTheme.colorScheme.error
-                        }
-                        Surface(shape = RoundedCornerShape(12.dp),
-                            color = statusColor.copy(alpha = 0.14f)) {
-                            Text(statusLabel,
-                                color = statusColor,
-                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
-                                fontWeight = FontWeight.Bold, fontSize = 12.sp)
-                        }
-                    }
-                    Spacer(Modifier.height(4.dp))
-                    Text("مصرف کل (رایگان و خریداری‌شده)", color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        style = MaterialTheme.typography.bodySmall)
-                    Text(
-                        MoghimiLicenseManager.formatBytes(license.freeUsedBytes + license.paidUsedBytes) +
-                            " از " + MoghimiLicenseManager.formatBytes(license.freeLimitBytes + license.paidGrantedBytes),
-                        color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold
-                    )
-                    Text("سهمیه رایگان این ماه", color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        style = MaterialTheme.typography.bodySmall)
-                    Text(
-                        MoghimiLicenseManager.formatBytes(license.freeUsedBytes) + " از " +
-                            MoghimiLicenseManager.formatBytes(license.freeLimitBytes),
-                        color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold
-                    )
-                    val fraction = (license.freeUsedBytes.toFloat() / license.freeLimitBytes.coerceAtLeast(1).toFloat()).coerceIn(0f, 1f)
-                    Box(Modifier.fillMaxWidth().height(9.dp).background(MaterialTheme.colorScheme.surfaceVariant, RoundedCornerShape(10.dp))) {
-                        Box(Modifier.fillMaxWidth(fraction).height(9.dp)
-                            .background(
-                                Brush.horizontalGradient(
-                                    listOf(Color(0xFF70E8DE), Color(0xFFB49CFF))
-                                ),
-                                RoundedCornerShape(10.dp)
-                            ))
-                    }
-                    Text("باقی‌مانده رایگان: " + MoghimiLicenseManager.formatBytes(license.freeRemainingBytes),
-                        color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp)
-                    Spacer(Modifier.height(6.dp))
-                    Text("مصرف بسته‌های خریداری‌شده", color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        style = MaterialTheme.typography.bodySmall)
-                    Text(
-                        MoghimiLicenseManager.formatBytes(license.paidUsedBytes) + " از " +
-                            MoghimiLicenseManager.formatBytes(license.paidGrantedBytes),
-                        color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold
-                    )
-                    Text("باقی‌مانده بسته‌ها: " + MoghimiLicenseManager.formatBytes(license.paidRemainingBytes),
-                        color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp)
-                    license.paidExpiresAt?.let {
-                        Text("اعتبار تا: " + it.replace("T", " ").take(16),
-                            color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 11.sp)
-                    }
-                    if (!license.networkAvailable || license.error != null) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        Text("REGISTERED DEVICE", color = MoghimiProfileVisual.lime, fontSize = 9.sp, fontWeight = FontWeight.Black)
                         Text(
-                            license.error ?: "ارتباط با سرور اشتراک برقرار نیست؛ دوباره تلاش کنید.",
-                            color = Color(0xFFFFC66D),
-                            style = MaterialTheme.typography.bodySmall
+                            "@" + license.username,
+                            color = MoghimiProfileVisual.text,
+                            fontSize = 19.sp,
+                            fontWeight = FontWeight.Black
                         )
-                    } else if (!license.accessAllowed) {
-                        Text("سهمیه قابل‌استفاده تمام شده است. برای ادامه اشتراک تهیه کنید.",
-                            color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
+                        Text(
+                            if (license.phone.isBlank()) "شماره‌ای ثبت نشده" else license.phone,
+                            color = MoghimiProfileVisual.muted,
+                            fontSize = 11.sp
+                        )
                     }
-                    Button(
-                        onClick = {
-                            val intent = Intent(Intent.ACTION_VIEW, Uri.parse("https://t.me/Moghimi_vpn_bot"))
-                            runCatching { context.startActivity(intent) }
-                        },
-                        modifier = Modifier.fillMaxWidth()
-                    ) { Text("خرید اشتراک از بات تلگرام", fontWeight = FontWeight.Bold) }
+                    Column(
+                        modifier = Modifier
+                            .background(statusColor.copy(alpha = 0.10f), RoundedCornerShape(3.dp))
+                            .border(1.dp, statusColor.copy(alpha = 0.42f), RoundedCornerShape(3.dp))
+                            .padding(horizontal = 9.dp, vertical = 8.dp),
+                        horizontalAlignment = Alignment.End
+                    ) {
+                        Text(statusText, color = statusColor, fontSize = 8.sp, fontWeight = FontWeight.Black)
+                        Text(
+                            if (license.accessAllowed) "دسترسی مجاز" else "نیازمند بررسی",
+                            color = MoghimiProfileVisual.text,
+                            fontSize = 10.sp,
+                            fontWeight = FontWeight.Bold
+                        )
+                    }
+                }
+                Spacer(Modifier.height(3.dp))
+                Row(verticalAlignment = Alignment.Bottom) {
+                    Text(
+                        MoghimiLicenseManager.formatBytes(
+                            (license.freeRemainingBytes + license.paidRemainingBytes).coerceAtLeast(0L)
+                        ),
+                        color = MoghimiProfileVisual.text,
+                        fontSize = 28.sp,
+                        fontWeight = FontWeight.Black
+                    )
+                    Spacer(Modifier.width(8.dp))
+                    Text("اعتبار باقی‌مانده", color = MoghimiProfileVisual.muted, fontSize = 11.sp, modifier = Modifier.padding(bottom = 5.dp))
+                }
+                Text(
+                    MoghimiLicenseManager.formatBytes(allUsed) + " مصرف‌شده از " +
+                        MoghimiLicenseManager.formatBytes(allGranted),
+                    color = MoghimiProfileVisual.muted,
+                    fontSize = 10.sp
+                )
+                MoghimiProfileSegments(allProgress)
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    MoghimiProfileQuotaColumn(
+                        modifier = Modifier.weight(1f),
+                        title = "سهمیه رایگان",
+                        remaining = MoghimiLicenseManager.formatBytes(license.freeRemainingBytes),
+                        used = MoghimiLicenseManager.formatBytes(license.freeUsedBytes),
+                        granted = MoghimiLicenseManager.formatBytes(license.freeLimitBytes),
+                        progress = freeProgress,
+                        tint = MoghimiProfileVisual.lime
+                    )
+                    MoghimiProfileQuotaColumn(
+                        modifier = Modifier.weight(1f),
+                        title = "بسته‌های خریداری‌شده",
+                        remaining = MoghimiLicenseManager.formatBytes(license.paidRemainingBytes),
+                        used = MoghimiLicenseManager.formatBytes(license.paidUsedBytes),
+                        granted = MoghimiLicenseManager.formatBytes(license.paidGrantedBytes),
+                        progress = paidProgress,
+                        tint = MoghimiProfileVisual.mint
+                    )
+                }
+                license.paidExpiresAt?.let {
+                    Text(
+                        "اعتبار بسته تا: " + it.replace("T", " ").take(16),
+                        color = MoghimiProfileVisual.muted,
+                        fontSize = 10.sp
+                    )
+                }
+                if (!license.networkAvailable || license.error != null) {
+                    MoghimiProfileMessage(
+                        license.error ?: "ارتباط با سرور اشتراک برقرار نیست؛ اطلاعات ذخیره‌شده نمایش داده می‌شود.",
+                        MoghimiProfileVisual.amber
+                    )
+                } else if (!license.accessAllowed) {
+                    MoghimiProfileMessage(
+                        "سهمیه قابل‌استفاده تمام شده است. برای ادامه اشتراک تهیه کنید.",
+                        MoghimiProfileVisual.red
+                    )
+                }
+                Button(
+                    onClick = {
+                        runCatching {
+                            context.startActivity(
+                                Intent(Intent.ACTION_VIEW, Uri.parse("https://t.me/Moghimi_vpn_bot"))
+                            )
+                        }
+                    },
+                    modifier = Modifier.fillMaxWidth().height(52.dp),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = MoghimiProfileVisual.lime,
+                        contentColor = MoghimiProfileVisual.void
+                    ),
+                    shape = RoundedCornerShape(3.dp)
+                ) {
+                    Text("خرید اشتراک از بات تلگرام", fontWeight = FontWeight.Black)
                 }
             }
 
-            Card(
+            Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .border(
-                        1.dp,
-                        Color(0xFF95A9D0).copy(alpha = 0.16f),
-                        RoundedCornerShape(25.dp)
-                    ),
-                shape = RoundedCornerShape(25.dp),
-                colors = CardDefaults.cardColors(containerColor = Color(0xFF141E35)),
-                elevation = CardDefaults.cardElevation(defaultElevation = 6.dp)
+                    .background(MoghimiProfileVisual.panel, RoundedCornerShape(3.dp))
+                    .border(1.dp, MoghimiProfileVisual.line, RoundedCornerShape(3.dp))
+                    .padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
-                Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Text("فعال‌سازی اشتراک", color = MaterialTheme.colorScheme.onSurface,
-                        style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-                    Text("کد یک‌بارمصرفی را که پس از تأیید رسید از بات گرفته‌ای وارد کن.",
-                        color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
-                    OutlinedTextField(
-                        value = activationCode,
-                        onValueChange = {
-                            activationCode = it.uppercase()
-                                .filter { c -> c in 'A'..'F' || c in '0'..'9' }
-                                .take(64)
-                        },
-                        modifier = Modifier.fillMaxWidth().height(76.dp),
-                        label = { Text("کد فعال‌سازی") },
-                        placeholder = { Text("کد ۳۲ تا ۶۴ کاراکتری") },
-                        textStyle = MaterialTheme.typography.titleLarge.copy(letterSpacing = 2.sp),
-                        keyboardOptions = KeyboardOptions(
-                            keyboardType = KeyboardType.Ascii,
-                            capitalization = KeyboardCapitalization.Characters,
-                            autoCorrect = false
-                        ),
-                        minLines = 2,
-                        singleLine = false
-                    )
-                    Button(
-                        onClick = {
-                            busy = true; error = null; message = null
-                            scope.launch {
-                                try {
-                                    withContext(Dispatchers.IO) {
-                                        MoghimiLicenseManager.claimActivationCode(context, activationCode)
-                                    }
-                                    activationCode = ""
-                                    message = "اشتراک فعال شد."
-                                } catch (e: Exception) {
-                                    error = e.localizedMessage ?: "فعال‌سازی انجام نشد."
-                                } finally { busy = false }
+                Text("ACTIVATION / 03", color = MoghimiProfileVisual.lime, fontSize = 9.sp, fontWeight = FontWeight.Black)
+                Text("فعال‌سازی اشتراک", color = MoghimiProfileVisual.text, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                Text(
+                    "کد یک‌بارمصرفی را که پس از تأیید رسید از بات دریافت کرده‌ای وارد کن.",
+                    color = MoghimiProfileVisual.muted,
+                    fontSize = 11.sp,
+                    lineHeight = 18.sp
+                )
+                OutlinedTextField(
+                    value = activationCode,
+                    onValueChange = {
+                        activationCode = it.uppercase()
+                            .filter { c -> c in 'A'..'F' || c in '0'..'9' }
+                            .take(64)
+                    },
+                    modifier = Modifier.fillMaxWidth().height(76.dp),
+                    label = { Text("کد فعال‌سازی") },
+                    placeholder = { Text("کد ۳۲ تا ۶۴ کاراکتری") },
+                    textStyle = MaterialTheme.typography.titleLarge.copy(letterSpacing = 2.sp),
+                    keyboardOptions = KeyboardOptions(
+                        keyboardType = KeyboardType.Ascii,
+                        capitalization = KeyboardCapitalization.Characters,
+                        autoCorrect = false
+                    ),
+                    minLines = 2,
+                    singleLine = false
+                )
+                Button(
+                    onClick = {
+                        busy = true
+                        error = null
+                        message = null
+                        scope.launch {
+                            try {
+                                withContext(Dispatchers.IO) {
+                                    MoghimiLicenseManager.claimActivationCode(context, activationCode)
+                                }
+                                activationCode = ""
+                                message = "اشتراک فعال شد."
+                            } catch (e: Exception) {
+                                error = e.localizedMessage ?: "فعال‌سازی انجام نشد."
+                            } finally {
+                                busy = false
                             }
-                        },
-                        modifier = Modifier.fillMaxWidth().height(54.dp), enabled = !busy && activationCode.length >= 32
-                    ) { Text(if (busy) "در حال بررسی…" else "فعال‌سازی کد") }
+                        }
+                    },
+                    modifier = Modifier.fillMaxWidth().height(52.dp),
+                    enabled = !busy && activationCode.length >= 32,
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = MoghimiProfileVisual.lime,
+                        contentColor = MoghimiProfileVisual.void
+                    ),
+                    shape = RoundedCornerShape(3.dp)
+                ) {
+                    Text(if (busy) "در حال بررسی…" else "فعال‌سازی کد", fontWeight = FontWeight.Black)
                 }
             }
         }
-        error?.let { Text(it, color = MaterialTheme.colorScheme.error, fontSize = 12.sp) }
-        message?.let { Text(it, color = Color(0xFF63DDB6), fontSize = 12.sp) }
-        license.error?.let { Text(it, color = MaterialTheme.colorScheme.error, fontSize = 11.sp) }
+        error?.let { MoghimiProfileMessage(it, MoghimiProfileVisual.red) }
+        message?.let { MoghimiProfileMessage(it, MoghimiProfileVisual.mint) }
+        if (license.error != null && error == null) {
+            MoghimiProfileMessage(license.error ?: "", MoghimiProfileVisual.red)
+        }
     }
+}
+
+@Composable
+private fun MoghimiProfileQuotaColumn(
+    modifier: Modifier,
+    title: String,
+    remaining: String,
+    used: String,
+    granted: String,
+    progress: Float,
+    tint: Color
+) {
+    Column(
+        modifier = modifier
+            .background(MoghimiProfileVisual.deep, RoundedCornerShape(3.dp))
+            .border(1.dp, MoghimiProfileVisual.lineSoft, RoundedCornerShape(3.dp))
+            .padding(10.dp),
+        verticalArrangement = Arrangement.spacedBy(5.dp)
+    ) {
+        Text(title, color = MoghimiProfileVisual.muted, fontSize = 9.sp, fontWeight = FontWeight.Bold)
+        Text(remaining, color = tint, fontSize = 14.sp, fontWeight = FontWeight.Black, maxLines = 1)
+        Text("مصرف " + used + " / " + granted, color = MoghimiProfileVisual.faint, fontSize = 8.sp, maxLines = 1)
+        LinearProgressIndicator(
+            progress = { progress },
+            modifier = Modifier.fillMaxWidth().height(4.dp),
+            color = tint,
+            trackColor = MoghimiProfileVisual.lineSoft
+        )
+    }
+}
+
+@Composable
+private fun MoghimiProfileSegments(progress: Float) {
+    Row(horizontalArrangement = Arrangement.spacedBy(3.dp), modifier = Modifier.fillMaxWidth()) {
+        repeat(24) { index ->
+            val active = progress >= (index + 1).toFloat() / 24f
+            Box(
+                Modifier
+                    .weight(1f)
+                    .height(7.dp)
+                    .background(
+                        if (active) MoghimiProfileVisual.lime else MoghimiProfileVisual.lineSoft,
+                        RoundedCornerShape(1.dp)
+                    )
+            )
+        }
+    }
+}
+
+@Composable
+private fun MoghimiProfileMessage(message: String, tint: Color) {
+    Text(
+        message,
+        modifier = Modifier
+            .fillMaxWidth()
+            .background(tint.copy(alpha = 0.08f), RoundedCornerShape(3.dp))
+            .border(1.dp, tint.copy(alpha = 0.25f), RoundedCornerShape(3.dp))
+            .padding(10.dp),
+        color = tint,
+        fontSize = 10.sp,
+        lineHeight = 16.sp
+    )
 }
