@@ -1,25 +1,20 @@
 package com.v2ray.ang.ui.main
 
-import android.content.Intent
-import android.net.Uri
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.animation.slideInHorizontally
-import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.LinearEasing
-import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -34,14 +29,18 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Icon
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.LinearProgressIndicator
-import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -54,14 +53,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalLayoutDirection
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
@@ -72,30 +68,46 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.v2ray.ang.MoghimiCloudSync
 import com.v2ray.ang.MoghimiLicenseManager
 import com.v2ray.ang.MoghimiLicenseUiState
-import com.v2ray.ang.R
+import com.v2ray.ang.dto.entities.ServersCache
+import com.v2ray.ang.enums.EConfigType
+import com.v2ray.ang.ui.compose.QRCodeDialog
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
 
-private object MoghimiVisual {
-    val void = Color(0xFF090C08)
-    val ground = Color(0xFF10140D)
-    val panel = Color(0xFF171D12)
-    val raised = Color(0xFF20281A)
-    val deep = Color(0xFF0C110A)
-    val line = Color(0xFF5A6D47)
-    val lineSoft = Color(0xFF283222)
-    val primary = Color(0xFFC8FF38)
-    val primaryBright = Color(0xFFD8FF72)
-    val mint = Color(0xFF7DE4C2)
-    val amber = Color(0xFFFFB85B)
-    val red = Color(0xFFFF7569)
-    val text = Color(0xFFF2F4EB)
-    val muted = Color(0xFFADB69C)
-    val faint = Color(0xFF76816B)
+private object MoghimiStudio {
+    val background = Color(0xFF0B0C13)
+    val backgroundRaised = Color(0xFF10121D)
+    val panel = Color(0xFF151827)
+    val panelHigh = Color(0xFF1D2133)
+    val panelSoft = Color(0xFF202438)
+    val stroke = Color(0xFF343A55)
+    val strokeSoft = Color(0xFF252A3D)
+    val violet = Color(0xFFB7A2FF)
+    val violetStrong = Color(0xFF9879FF)
+    val blue = Color(0xFF8FD3F4)
+    val mint = Color(0xFF83DDBB)
+    val amber = Color(0xFFF4BB78)
+    val red = Color(0xFFFF817F)
+    val text = Color(0xFFF3F1FA)
+    val muted = Color(0xFFB5B4C6)
+    val faint = Color(0xFF777B94)
 }
+
+private data class MoghimiStudioTab(val label: String, val code: String)
+
+private val studioTabs = listOf(
+    MoghimiStudioTab("خانه", "HOME"),
+    MoghimiStudioTab("مسیرها", "ROUTES"),
+    MoghimiStudioTab("حساب", "ACCOUNT"),
+    MoghimiStudioTab("مرکز کنترل", "CONTROL"),
+    MoghimiStudioTab("پشتیبانی", "HELP")
+)
 
 @Composable
 fun MoghimiRootScreen(
@@ -105,17 +117,16 @@ fun MoghimiRootScreen(
     onAction: (MainAction) -> Unit,
     onNavigate: (MainDestination) -> Unit
 ) {
-    var selectedTab by rememberSaveable { mutableIntStateOf(0) }
-    var smartConnectMode by rememberSaveable { mutableIntStateOf(1) }
+    var selectedPage by rememberSaveable { mutableIntStateOf(0) }
+    var smartMode by rememberSaveable { mutableStateOf(true) }
     var smartSearching by remember { mutableStateOf(false) }
-    var pendingConnectRequest by rememberSaveable { mutableIntStateOf(0) }
-    var startupChecksComplete by remember { mutableIntStateOf(0) }
-    var showStartupOverlay by remember { mutableStateOf(true) }
+    var pendingConnect by rememberSaveable { mutableStateOf(false) }
+    var startupReady by remember { mutableStateOf(false) }
     val context = LocalContext.current
     val license by MoghimiLicenseManager.state.collectAsStateWithLifecycle()
     val mainUi by mainViewModel.uiState.collectAsStateWithLifecycle()
 
-    BackHandler(enabled = selectedTab == 1) { selectedTab = 0 }
+    BackHandler(enabled = selectedPage != 0) { selectedPage = 0 }
 
     LaunchedEffect(Unit) {
         coroutineScope {
@@ -125,45 +136,25 @@ fun MoghimiRootScreen(
             val statusCheck = async(kotlinx.coroutines.Dispatchers.IO) {
                 runCatching { MoghimiLicenseManager.refreshStatus(context) }
             }
-            kotlinx.coroutines.delay(560L)
-            showStartupOverlay = false
             releaseCheck.await()
             statusCheck.await()
-            startupChecksComplete = 1
+            startupReady = true
         }
     }
 
-    LaunchedEffect(startupChecksComplete, license.isRegistered) {
-        if (startupChecksComplete == 1 && !license.isRegistered) selectedTab = 2
-    }
-
-    LaunchedEffect(
-        startupChecksComplete,
-        pendingConnectRequest,
-        smartConnectMode,
-        license.isRegistered,
-        license.accessAllowed
-    ) {
-        if (startupChecksComplete == 1 && pendingConnectRequest == 1) {
-            pendingConnectRequest = 0
+    LaunchedEffect(startupReady, pendingConnect, smartMode, mainUi.isRunning, license.isRegistered, license.accessAllowed) {
+        if (startupReady && pendingConnect) {
+            pendingConnect = false
             when {
-                mainViewModel.uiState.value.isRunning ->
-                    onAction(MainAction.ToggleService)
-                smartConnectMode == 1 ->
-                    onSmartConnectClick { searching -> smartSearching = searching }
-                license.isRegistered && license.accessAllowed ->
-                    onAction(MainAction.ToggleService)
-                else -> selectedTab = 2
+                mainViewModel.uiState.value.isRunning -> onAction(MainAction.ToggleService)
+                smartMode -> onSmartConnectClick { searching -> smartSearching = searching }
+                license.isRegistered && license.accessAllowed -> onAction(MainAction.ToggleService)
+                else -> selectedPage = 2
             }
         }
     }
 
-    LaunchedEffect(
-        license.isRegistered,
-        license.accessAllowed,
-        license.networkAvailable,
-        license.error
-    ) {
+    LaunchedEffect(license.isRegistered, license.accessAllowed, license.networkAvailable, license.error) {
         if (license.isRegistered && license.networkAvailable &&
             (license.error == null || (!license.accessAllowed && license.isServerVerified))) {
             onCloudSyncClick()
@@ -179,1353 +170,1152 @@ fun MoghimiRootScreen(
         }
     }
 
-    androidx.compose.runtime.CompositionLocalProvider(
-        LocalLayoutDirection provides LayoutDirection.Rtl
-    ) {
+    CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .background(MoghimiVisual.void)
+                .background(
+                    Brush.verticalGradient(
+                        listOf(MoghimiStudio.background, Color(0xFF0E1020), MoghimiStudio.background)
+                    )
+                )
         ) {
-            MoghimiAmbientGrid()
+            StudioBackdrop()
             Column(Modifier.fillMaxSize()) {
-                MoghimiCommandHeader(
-                    isRunning = mainUi.isRunning,
-                    selectedTab = selectedTab,
-                    isSyncing = license.isLoading,
+                MoghimiStudioHeader(
+                    currentPage = selectedPage,
+                    running = mainUi.isRunning,
+                    syncing = license.isLoading,
                     onSync = onCloudSyncClick,
-                    onSelect = { selectedTab = it }
+                    onSelectPage = { selectedPage = it }
                 )
 
-                if (license.isLoading || startupChecksComplete == 0) {
+                if (!startupReady || license.isLoading) {
                     LinearProgressIndicator(
                         modifier = Modifier.fillMaxWidth().height(2.dp),
-                        color = MoghimiVisual.primary,
-                        trackColor = MoghimiVisual.lineSoft
+                        color = MoghimiStudio.violet,
+                        trackColor = MoghimiStudio.strokeSoft
                     )
                 }
 
                 AnimatedContent(
-                    targetState = selectedTab,
+                    targetState = selectedPage,
                     transitionSpec = {
-                        (slideInHorizontally(
-                            animationSpec = tween(240, easing = FastOutSlowInEasing)
-                        ) { it / 10 } + fadeIn(tween(180))) togetherWith
-                            (slideOutHorizontally(
-                                animationSpec = tween(170, easing = FastOutSlowInEasing)
-                            ) { -it / 18 } + fadeOut(tween(130)))
+                        (fadeIn(tween(190)) + scaleIn(initialScale = 0.985f, animationSpec = tween(210))) togetherWith
+                            (fadeOut(tween(130)) + scaleOut(targetScale = 0.992f, animationSpec = tween(150)))
                     },
                     modifier = Modifier.weight(1f).fillMaxWidth(),
-                    label = "signal-atlas-pages"
+                    label = "moghimi-studio-pages"
                 ) { page ->
                     when (page) {
-                        0 -> MoghimiConnectionPage(
+                        0 -> MoghimiStudioHome(
                             mainViewModel = mainViewModel,
-                            smartConnectEnabled = smartConnectMode == 1,
-                            smartSearching = smartSearching,
-                            onSmartConnectChange = { smartConnectMode = if (it) 1 else 0 },
-                            onConnectClick = {
-                                if (startupChecksComplete == 0) {
-                                    pendingConnectRequest = 1
+                            smartMode = smartMode,
+                            searching = smartSearching,
+                            license = license,
+                            onModeChange = { smartMode = it },
+                            onConnect = {
+                                if (!startupReady) {
+                                    pendingConnect = true
                                 } else if (mainViewModel.uiState.value.isRunning) {
                                     onAction(MainAction.ToggleService)
-                                } else if (smartConnectMode == 1) {
+                                } else if (smartMode) {
                                     onSmartConnectClick { searching -> smartSearching = searching }
                                 } else if (license.isRegistered && license.accessAllowed) {
                                     onAction(MainAction.ToggleService)
                                 } else {
-                                    selectedTab = 2
+                                    selectedPage = 2
                                 }
                             },
-                            onConfigsClick = { selectedTab = 1 },
-                            onCloudSyncClick = onCloudSyncClick,
-                            onAccountClick = { selectedTab = 2 }
+                            onOpenRoutes = { selectedPage = 1 },
+                            onOpenAccount = { selectedPage = 2 },
+                            onPing = { mainViewModel.testCurrentServerRealPing() }
                         )
-                        1 -> {
-                            if (license.isRegistered && license.accessAllowed) {
-                                Column(
-                                    modifier = Modifier
-                                        .fillMaxSize()
-                                        .background(MoghimiVisual.void)
-                                ) {
-                                    Row(
-                                        modifier = Modifier
-                                            .fillMaxWidth()
-                                            .padding(horizontal = 18.dp, vertical = 10.dp),
-                                        verticalAlignment = Alignment.CenterVertically
-                                    ) {
-                                        Column(Modifier.weight(1f)) {
-                                            Text(
-                                                "PATH INVENTORY  /  02",
-                                                color = MoghimiVisual.primary,
-                                                fontSize = 10.sp,
-                                                fontWeight = FontWeight.Black,
-                                                letterSpacing = 1.6.sp
-                                            )
-                                            Text(
-                                                "آرشیو مسیرها",
-                                                color = MoghimiVisual.text,
-                                                fontSize = 20.sp,
-                                                fontWeight = FontWeight.Black
-                                            )
-                                        }
-                                        SignalTextAction(
-                                            label = "بازگشت",
-                                            onClick = { selectedTab = 0 }
-                                        )
-                                    }
-                                    MainScreen(
-                                        mainViewModel = mainViewModel,
-                                        onCloudSyncClick = onCloudSyncClick,
-                                        onAction = onAction,
-                                        onNavigate = onNavigate,
-                                        showConnectionBar = false
-                                    )
-                                }
-                            } else {
-                                MoghimiLockedConfigsPage(onProfileClick = { selectedTab = 2 })
-                            }
-                        }
+                        1 -> MoghimiStudioRoutes(
+                            mainViewModel = mainViewModel,
+                            onAction = onAction,
+                            onOpenAccount = { selectedPage = 2 }
+                        )
                         2 -> MoghimiProfilePage()
-                        else -> MoghimiSettingsPage(onNavigate = onNavigate)
+                        3 -> MoghimiStudioControl(onNavigate = onNavigate)
+                        else -> MoghimiStudioHelp()
                     }
                 }
             }
 
             MoghimiForcedUpdateDialog()
-
-            if (showStartupOverlay) {
-                MoghimiBootOverlay()
+            val qrBitmap = mainUi.shareQRCodeBitmap
+            if (qrBitmap != null) {
+                QRCodeDialog(
+                    bitmap = qrBitmap,
+                    onDismiss = { onAction(MainAction.DismissQRCodeDialog) }
+                )
             }
         }
     }
 }
 
 @Composable
-private fun MoghimiAmbientGrid() {
+private fun StudioBackdrop() {
     Canvas(Modifier.fillMaxSize()) {
-        val step = 34.dp.toPx()
-        var x = 0f
-        while (x <= size.width) {
-            drawLine(
-                color = MoghimiVisual.line.copy(alpha = 0.10f),
-                start = Offset(x, 0f),
-                end = Offset(x, size.height),
-                strokeWidth = 0.6.dp.toPx()
+        drawRect(
+            brush = Brush.radialGradient(
+                colors = listOf(Color(0xFF40356D).copy(alpha = 0.22f), Color.Transparent),
+                center = Offset(size.width * 0.92f, size.height * 0.06f),
+                radius = size.width * 0.84f
             )
-            x += step
-        }
-        var y = 0f
-        while (y <= size.height) {
+        )
+        drawRect(
+            brush = Brush.radialGradient(
+                colors = listOf(Color(0xFF244C69).copy(alpha = 0.12f), Color.Transparent),
+                center = Offset(size.width * 0.08f, size.height * 0.84f),
+                radius = size.width * 0.72f
+            )
+        )
+        val step = 46.dp.toPx()
+        var y = size.height * 0.16f
+        while (y < size.height) {
             drawLine(
-                color = MoghimiVisual.line.copy(alpha = 0.08f),
+                color = Color.White.copy(alpha = 0.018f),
                 start = Offset(0f, y),
                 end = Offset(size.width, y),
-                strokeWidth = 0.6.dp.toPx()
+                strokeWidth = 0.7.dp.toPx()
             )
             y += step
         }
-        drawRect(
-            brush = Brush.radialGradient(
-                colors = listOf(MoghimiVisual.primary.copy(alpha = 0.055f), Color.Transparent),
-                center = Offset(size.width * 0.88f, size.height * 0.03f),
-                radius = size.width * 0.78f
-            )
-        )
     }
 }
 
 @Composable
-private fun MoghimiCommandHeader(
-    isRunning: Boolean,
-    selectedTab: Int,
-    isSyncing: Boolean,
+private fun MoghimiStudioHeader(
+    currentPage: Int,
+    running: Boolean,
+    syncing: Boolean,
     onSync: () -> Unit,
-    onSelect: (Int) -> Unit
+    onSelectPage: (Int) -> Unit
 ) {
-    val statusColor = if (isRunning) MoghimiVisual.mint else MoghimiVisual.amber
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .background(MoghimiVisual.void.copy(alpha = 0.97f))
-            .padding(start = 18.dp, end = 18.dp, top = 13.dp, bottom = 8.dp)
+            .background(MoghimiStudio.background.copy(alpha = 0.94f))
+            .padding(top = 12.dp, bottom = 8.dp)
     ) {
         Row(
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 18.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Box(
-                modifier = Modifier
-                    .size(38.dp)
-                    .clip(RoundedCornerShape(4.dp))
-                    .background(MoghimiVisual.primary),
-                contentAlignment = Alignment.Center
-            ) {
-                Text(
-                    "M/",
-                    color = MoghimiVisual.void,
-                    fontSize = 17.sp,
-                    fontWeight = FontWeight.Black
-                )
-            }
-            Spacer(Modifier.width(11.dp))
+            StudioMark()
+            Spacer(Modifier.width(10.dp))
             Column(Modifier.weight(1f)) {
                 Text(
-                    "MOGHIMI  /  SIGNAL ATLAS",
-                    color = MoghimiVisual.text,
-                    fontSize = 13.sp,
+                    "MOGHIMI",
+                    color = MoghimiStudio.text,
+                    fontSize = 14.sp,
                     fontWeight = FontWeight.Black,
-                    letterSpacing = 1.25.sp
+                    letterSpacing = 2.1.sp
                 )
                 Text(
-                    "PERSONAL NETWORK CONTROL",
-                    color = MoghimiVisual.faint,
-                    fontSize = 9.sp,
+                    "PRIVATE NETWORK / STUDIO",
+                    color = MoghimiStudio.faint,
+                    fontSize = 8.sp,
                     fontWeight = FontWeight.Bold,
-                    letterSpacing = 1.4.sp
+                    letterSpacing = 1.5.sp
                 )
             }
-            Surface(
+            Row(
                 modifier = Modifier
-                    .clip(RoundedCornerShape(3.dp))
-                    .clickable(role = Role.Button, onClick = onSync),
-                shape = RoundedCornerShape(3.dp),
-                color = MoghimiVisual.panel,
-                border = androidx.compose.foundation.BorderStroke(1.dp, MoghimiVisual.line)
+                    .clip(CircleShape)
+                    .background(MoghimiStudio.panel)
+                    .border(1.dp, MoghimiStudio.stroke, CircleShape)
+                    .clickable(role = Role.Button, onClick = onSync)
+                    .padding(horizontal = 12.dp, vertical = 9.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(7.dp)
             ) {
-                Row(
-                    modifier = Modifier.padding(horizontal = 11.dp, vertical = 10.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(7.dp)
+                Box(
+                    Modifier.size(7.dp).clip(CircleShape)
+                        .background(if (syncing) MoghimiStudio.amber else MoghimiStudio.blue)
+                )
+                Text(
+                    if (syncing) "در حال همگام‌سازی" else "همگام‌سازی",
+                    color = MoghimiStudio.text,
+                    fontSize = 10.sp,
+                    fontWeight = FontWeight.Bold
+                )
+            }
+        }
+
+        Spacer(Modifier.height(15.dp))
+        Row(
+            modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState())
+                .padding(horizontal = 12.dp),
+            horizontalArrangement = Arrangement.spacedBy(5.dp)
+        ) {
+            studioTabs.forEachIndexed { index, tab ->
+                val selected = currentPage == index
+                Column(
+                    modifier = Modifier
+                        .width(72.dp)
+                        .clip(RoundedCornerShape(12.dp))
+                        .clickable(role = Role.Tab) { onSelectPage(index) }
+                        .background(if (selected) MoghimiStudio.panelHigh else Color.Transparent)
+                        .padding(vertical = 8.dp, horizontal = 7.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally
                 ) {
-                    if (isSyncing) {
-                        Box(Modifier.size(7.dp).clip(CircleShape).background(MoghimiVisual.amber))
-                    } else {
-                        Icon(
-                            painter = painterResource(R.drawable.ic_cloud_download_24dp),
-                            contentDescription = "همگام‌سازی",
-                            tint = MoghimiVisual.primary,
-                            modifier = Modifier.size(16.dp)
-                        )
-                    }
                     Text(
-                        "SYNC",
-                        color = MoghimiVisual.text,
-                        fontSize = 10.sp,
-                        fontWeight = FontWeight.ExtraBold
+                        tab.code,
+                        color = if (selected) MoghimiStudio.violet else MoghimiStudio.faint,
+                        fontSize = 7.sp,
+                        fontWeight = FontWeight.Black,
+                        letterSpacing = 1.sp
+                    )
+                    Spacer(Modifier.height(3.dp))
+                    Text(
+                        tab.label,
+                        color = if (selected) MoghimiStudio.text else MoghimiStudio.muted,
+                        fontSize = 11.sp,
+                        fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium
+                    )
+                    Spacer(Modifier.height(5.dp))
+                    Box(
+                        Modifier
+                            .width(if (selected) 28.dp else 8.dp)
+                            .height(2.dp)
+                            .clip(CircleShape)
+                            .background(if (selected) MoghimiStudio.violet else MoghimiStudio.stroke)
                     )
                 }
             }
         }
 
-        Spacer(Modifier.height(13.dp))
+        Spacer(Modifier.height(8.dp))
         Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(7.dp)
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 18.dp),
+            verticalAlignment = Alignment.CenterVertically
         ) {
-            MoghimiCommandTab(
-                modifier = Modifier.weight(1f),
-                number = "01",
-                title = "پیوند",
-                code = "LINK",
-                selected = selectedTab == 0 || selectedTab == 1,
-                onClick = { onSelect(0) }
-            )
-            MoghimiCommandTab(
-                modifier = Modifier.weight(1f),
-                number = "02",
-                title = "هویت",
-                code = "IDENTITY",
-                selected = selectedTab == 2,
-                onClick = { onSelect(2) }
-            )
-            MoghimiCommandTab(
-                modifier = Modifier.weight(1f),
-                number = "03",
-                title = "سیستم",
-                code = "SYSTEM",
-                selected = selectedTab == 3,
-                onClick = { onSelect(3) }
-            )
-        }
-
-        Spacer(Modifier.height(1.dp))
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.size(5.dp).clip(CircleShape).background(statusColor))
-            Spacer(Modifier.width(6.dp))
-            Text(
-                if (isRunning) "RELAY ACTIVE" else "RELAY STANDBY",
-                color = statusColor,
-                fontSize = 9.sp,
-                fontWeight = FontWeight.ExtraBold,
-                letterSpacing = 1.3.sp
-            )
-            Spacer(Modifier.weight(1f))
-            Text(
-                "SECURE TRANSPORT  /  ARM64",
-                color = MoghimiVisual.faint,
-                fontSize = 8.sp,
-                fontWeight = FontWeight.Bold,
-                letterSpacing = 0.8.sp
-            )
-        }
-    }
-}
-
-@Composable
-private fun MoghimiCommandTab(
-    modifier: Modifier,
-    number: String,
-    title: String,
-    code: String,
-    selected: Boolean,
-    onClick: () -> Unit
-) {
-    val accentWidth by animateFloatAsState(
-        if (selected) 1f else 0f,
-        animationSpec = tween(220, easing = FastOutSlowInEasing),
-        label = "nav-accent-" + number
-    )
-    Column(
-        modifier = modifier
-            .height(52.dp)
-            .clip(RoundedCornerShape(3.dp))
-            .background(if (selected) MoghimiVisual.raised else Color.Transparent)
-            .clickable(role = Role.Tab, onClick = onClick)
-            .padding(horizontal = 10.dp, vertical = 6.dp),
-        verticalArrangement = Arrangement.SpaceBetween
-    ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(
-                number,
-                color = if (selected) MoghimiVisual.primary else MoghimiVisual.faint,
-                fontSize = 10.sp,
-                fontWeight = FontWeight.Black
+            Box(
+                Modifier.size(6.dp).clip(CircleShape)
+                    .background(if (running) MoghimiStudio.mint else MoghimiStudio.faint)
             )
             Spacer(Modifier.width(7.dp))
             Text(
-                title,
-                color = if (selected) MoghimiVisual.text else MoghimiVisual.muted,
-                fontSize = 12.sp,
-                fontWeight = if (selected) FontWeight.Black else FontWeight.Medium
+                if (running) "اتصال فعال است" else "آماده برای اتصال",
+                color = if (running) MoghimiStudio.mint else MoghimiStudio.muted,
+                fontSize = 9.sp,
+                fontWeight = FontWeight.SemiBold
             )
             Spacer(Modifier.weight(1f))
-            Text(
-                code,
-                color = if (selected) MoghimiVisual.primary else MoghimiVisual.faint,
-                fontSize = 8.sp,
-                fontWeight = FontWeight.ExtraBold,
-                letterSpacing = 0.7.sp,
-                maxLines = 1
-            )
-        }
-        Box(
-            Modifier
-                .fillMaxWidth()
-                .height(2.dp)
-                .background(MoghimiVisual.lineSoft)
-        ) {
-            Box(
-                Modifier
-                    .fillMaxWidth(accentWidth)
-                    .height(2.dp)
-                    .background(MoghimiVisual.primary)
-            )
+            Text("ANDROID  /  ARM64", color = MoghimiStudio.faint, fontSize = 8.sp, letterSpacing = 1.sp)
         }
     }
 }
 
 @Composable
-private fun SignalTextAction(label: String, onClick: () -> Unit) {
-    Surface(
-        modifier = Modifier
-            .size(width = 84.dp, height = 48.dp)
-            .clickable(role = Role.Button, onClick = onClick),
-        color = MoghimiVisual.panel,
-        shape = RoundedCornerShape(3.dp),
-        border = androidx.compose.foundation.BorderStroke(1.dp, MoghimiVisual.line)
-    ) {
-        Box(contentAlignment = Alignment.Center) {
-            Text(label, color = MoghimiVisual.primary, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+private fun StudioMark() {
+    Canvas(Modifier.size(37.dp)) {
+        val w = size.width
+        val h = size.height
+        drawRoundRect(
+            color = MoghimiStudio.panelHigh,
+            size = androidx.compose.ui.geometry.Size(w, h),
+            cornerRadius = androidx.compose.ui.geometry.CornerRadius(12.dp.toPx())
+        )
+        val path = Path().apply {
+            moveTo(w * 0.22f, h * 0.65f)
+            lineTo(w * 0.43f, h * 0.30f)
+            lineTo(w * 0.58f, h * 0.56f)
+            lineTo(w * 0.78f, h * 0.26f)
         }
+        drawPath(path, MoghimiStudio.violet, style = Stroke(width = 2.2.dp.toPx()))
+        drawCircle(MoghimiStudio.blue, radius = 2.4.dp.toPx(), center = Offset(w * 0.78f, h * 0.26f))
     }
 }
 
 @Composable
-private fun MoghimiBootOverlay() {
-    val transition = rememberInfiniteTransition(label = "phosphor-boot")
-    val sweep by transition.animateFloat(
-        initialValue = -0.15f,
-        targetValue = 1.15f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(1500, easing = LinearEasing)
-        ),
-        label = "boot-sweep"
-    )
-    Box(
-        Modifier.fillMaxSize().background(MoghimiVisual.void),
-        contentAlignment = Alignment.Center
-    ) {
-        Canvas(Modifier.fillMaxSize()) {
-            val y = size.height * sweep
-            drawLine(
-                color = MoghimiVisual.primary.copy(alpha = 0.22f),
-                start = Offset(0f, y),
-                end = Offset(size.width, y),
-                strokeWidth = 1.2.dp.toPx()
-            )
-            drawRect(
-                brush = Brush.radialGradient(
-                    listOf(MoghimiVisual.primary.copy(alpha = 0.08f), Color.Transparent),
-                    center = Offset(size.width * 0.5f, size.height * 0.42f),
-                    radius = size.width * 0.56f
-                )
-            )
-        }
-        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            Box(
-                Modifier
-                    .size(78.dp)
-                    .border(1.dp, MoghimiVisual.primary, RoundedCornerShape(4.dp))
-                    .background(MoghimiVisual.panel),
-                contentAlignment = Alignment.Center
-            ) {
-                Text("M/", color = MoghimiVisual.primary, fontSize = 31.sp, fontWeight = FontWeight.Black)
-            }
-            Spacer(Modifier.height(20.dp))
-            Text(
-                "SIGNAL ATLAS",
-                color = MoghimiVisual.text,
-                fontSize = 18.sp,
-                fontWeight = FontWeight.Black,
-                letterSpacing = 2.4.sp
-            )
-            Spacer(Modifier.height(7.dp))
-            Text(
-                "INITIALIZING SECURE TRANSPORT",
-                color = MoghimiVisual.primary,
-                fontSize = 9.sp,
-                fontWeight = FontWeight.Bold,
-                letterSpacing = 1.25.sp
-            )
-            Spacer(Modifier.height(20.dp))
-            LinearProgressIndicator(
-                modifier = Modifier.width(150.dp).height(2.dp),
-                color = MoghimiVisual.primary,
-                trackColor = MoghimiVisual.line
-            )
-        }
-    }
-}
-
-@Composable
-private fun MoghimiConnectionPage(
+private fun MoghimiStudioHome(
     mainViewModel: MainViewModel,
-    smartConnectEnabled: Boolean,
-    smartSearching: Boolean,
-    onSmartConnectChange: (Boolean) -> Unit,
-    onConnectClick: () -> Unit,
-    onConfigsClick: () -> Unit,
-    onCloudSyncClick: () -> Unit,
-    onAccountClick: () -> Unit
+    smartMode: Boolean,
+    searching: Boolean,
+    license: MoghimiLicenseUiState,
+    onModeChange: (Boolean) -> Unit,
+    onConnect: () -> Unit,
+    onOpenRoutes: () -> Unit,
+    onOpenAccount: () -> Unit,
+    onPing: () -> Unit
 ) {
-    val uiState by mainViewModel.uiState.collectAsStateWithLifecycle()
-    val license by MoghimiLicenseManager.state.collectAsStateWithLifecycle()
-    val selectedGroupFlow = remember(mainViewModel, uiState.selectedGroupId) {
-        mainViewModel.serverGroupState(uiState.selectedGroupId)
+    val ui by mainViewModel.uiState.collectAsStateWithLifecycle()
+    val groupFlow = remember(mainViewModel, ui.selectedGroupId) {
+        mainViewModel.serversForGroup(ui.selectedGroupId)
     }
-    val selectedGroup by selectedGroupFlow.collectAsStateWithLifecycle()
-    val allServerGroupFlow = remember(mainViewModel) { mainViewModel.serverGroupState("") }
-    val allServerGroup by allServerGroupFlow.collectAsStateWithLifecycle()
-    val selectedServer = selectedGroup.rows.firstOrNull { it.guid == uiState.selectedGuid }
-        ?: allServerGroup.rows.firstOrNull { it.guid == uiState.selectedGuid }
-    val running = uiState.isRunning
-    var serviceStarting by remember { mutableStateOf(false) }
-    val connecting = smartSearching || serviceStarting
-
-    LaunchedEffect(running) {
-        if (running) serviceStarting = false
+    val servers by groupFlow.collectAsStateWithLifecycle()
+    val selected = servers.firstOrNull { it.guid == ui.selectedGuid }
+    val running = ui.isRunning
+    val ping = (ui.status as? MainStatus.ConnectionTest)?.result?.delayMillis
+    val connectionLabel = when {
+        searching -> "در حال پیدا کردن مسیر مناسب"
+        running -> "تونل امن برقرار است"
+        else -> "هنوز متصل نشده‌ای"
     }
-    LaunchedEffect(serviceStarting) {
-        if (serviceStarting) {
-            kotlinx.coroutines.delay(30_000L)
-            serviceStarting = false
-        }
+    val connectionColor = when {
+        searching -> MoghimiStudio.amber
+        running -> MoghimiStudio.mint
+        else -> MoghimiStudio.muted
     }
-
-    val accent = when {
-        running -> MoghimiVisual.mint
-        connecting -> MoghimiVisual.amber
-        else -> MoghimiVisual.primary
-    }
-    val measuredPingMillis = (uiState.status as? MainStatus.ConnectionTest)?.result?.delayMillis
-    val pingStatusText = when {
-        !running || selectedServer == null -> "—"
-        uiState.isTesting -> "در حال سنجش"
-        measuredPingMillis == null -> "برای سنجش لمس کن"
-        measuredPingMillis >= 0L -> measuredPingMillis.toString() + " ms"
-        else -> "ناموفق"
+    val currentPing = when {
+        !running -> "—"
+        ui.isTesting -> "در حال سنجش"
+        ping != null && ping >= 0L -> ping.toString() + " ms"
+        ping != null -> "ناموفق"
+        else -> "سنجش نشده"
     }
 
-    LaunchedEffect(running, uiState.selectedGuid, selectedServer?.guid) {
-        val targetGuid = selectedServer?.guid ?: return@LaunchedEffect
-        if (!running) return@LaunchedEffect
-        kotlinx.coroutines.delay(1_200L)
-        val current = mainViewModel.uiState.value
-        if (current.isRunning && current.selectedGuid == targetGuid && !current.isTesting) {
-            mainViewModel.testCurrentServerRealPing()
+    LaunchedEffect(running, selected?.guid) {
+        if (running && selected != null) {
+            kotlinx.coroutines.delay(1_000L)
+            val state = mainViewModel.uiState.value
+            if (state.isRunning && state.selectedGuid == selected.guid && !state.isTesting) {
+                mainViewModel.testCurrentServerRealPing()
+            }
         }
     }
 
     Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(Color.Transparent)
-            .verticalScroll(rememberScrollState())
-            .padding(horizontal = 17.dp, vertical = 16.dp),
-        verticalArrangement = Arrangement.spacedBy(15.dp)
+        modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState())
+            .padding(horizontal = 18.dp, vertical = 18.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.Bottom
-        ) {
+        Row(verticalAlignment = Alignment.Bottom) {
             Column(Modifier.weight(1f)) {
                 Text(
-                    "TRANSPORT / CONTROL  01",
-                    color = MoghimiVisual.primary,
-                    fontSize = 9.sp,
+                    "YOUR NETWORK SPACE  /  01",
+                    color = MoghimiStudio.violet,
+                    fontSize = 8.sp,
                     fontWeight = FontWeight.Black,
-                    letterSpacing = 1.4.sp
+                    letterSpacing = 1.5.sp
                 )
                 Text(
-                    "مسیر ارتباط",
-                    color = MoghimiVisual.text,
-                    fontSize = 25.sp,
+                    "فضای اتصال تو",
+                    color = MoghimiStudio.text,
+                    fontSize = 26.sp,
                     fontWeight = FontWeight.Black,
                     modifier = Modifier.semantics { heading() }
                 )
                 Text(
-                    "مسیریابی زنده، بدون پیچیدگی",
-                    color = MoghimiVisual.muted,
-                    fontSize = 12.sp
+                    "مدیریت اتصال، مسیر و اعتبار در یک نقطه",
+                    color = MoghimiStudio.muted,
+                    fontSize = 11.sp
                 )
             }
             Column(horizontalAlignment = Alignment.End) {
-                Text("NETWORK STATE", color = MoghimiVisual.faint, fontSize = 8.sp, fontWeight = FontWeight.Bold)
+                Text("SESSION", color = MoghimiStudio.faint, fontSize = 8.sp, letterSpacing = 1.1.sp)
                 Text(
-                    when {
-                        running -> "ESTABLISHED"
-                        connecting -> "NEGOTIATING"
-                        else -> "STANDBY"
-                    },
-                    color = accent,
-                    fontSize = 10.sp,
+                    if (running) "LIVE" else if (searching) "SEARCH" else "IDLE",
+                    color = connectionColor,
+                    fontSize = 11.sp,
                     fontWeight = FontWeight.Black,
-                    letterSpacing = 0.8.sp
-                )
-            }
-        }
-
-        MoghimiRouteModeSelector(
-            smartSelected = smartConnectEnabled,
-            onSmartClick = { onSmartConnectChange(true) },
-            onManualClick = {
-                onSmartConnectChange(false)
-                onConfigsClick()
-            }
-        )
-
-        MoghimiSignalTopology(
-            connected = running,
-            connecting = connecting,
-            serverCount = selectedGroup.rows.size
-        )
-
-        Surface(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(60.dp)
-                .clickable(
-                    enabled = !connecting,
-                    role = Role.Button,
-                    onClick = {
-                        if (!running && !smartConnectEnabled && selectedServer == null) {
-                            onConfigsClick()
-                        } else {
-                            if (!running && !smartConnectEnabled) serviceStarting = true
-                            onConnectClick()
-                        }
-                    }
-                )
-                .semantics {
-                    contentDescription = if (running) "قطع اتصال" else "برقراری ارتباط"
-                    role = Role.Button
-                },
-            shape = RoundedCornerShape(4.dp),
-            color = if (running) Color(0xFF45201D) else MoghimiVisual.primary,
-            border = androidx.compose.foundation.BorderStroke(
-                1.dp,
-                if (running) MoghimiVisual.red.copy(alpha = 0.65f) else MoghimiVisual.primaryBright
-            )
-        ) {
-            Row(
-                modifier = Modifier.fillMaxSize().padding(horizontal = 17.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text(
-                    if (running) "02" else "01",
-                    color = if (running) MoghimiVisual.red else MoghimiVisual.void,
-                    fontSize = 12.sp,
-                    fontWeight = FontWeight.Black
-                )
-                Spacer(Modifier.width(12.dp))
-                Column(Modifier.weight(1f)) {
-                    Text(
-                        when {
-                            connecting -> "در حال مذاکره با مسیر…"
-                            running -> "توقف ارتباط امن"
-                            else -> "برقراری ارتباط امن"
-                        },
-                        color = if (running) MoghimiVisual.text else MoghimiVisual.void,
-                        fontSize = 16.sp,
-                        fontWeight = FontWeight.Black
-                    )
-                    Text(
-                        when {
-                            connecting -> "ROUTE NEGOTIATION IN PROGRESS"
-                            running -> "DISCONNECT CURRENT SESSION"
-                            else -> if (smartConnectEnabled) "AUTO SELECT • LOWEST REAL LATENCY"
-                            else "USE SELECTED MANUAL ROUTE"
-                        },
-                        color = if (running) MoghimiVisual.red else Color(0xFF37451D),
-                        fontSize = 8.sp,
-                        fontWeight = FontWeight.ExtraBold,
-                        letterSpacing = 0.8.sp
-                    )
-                }
-                Text(
-                    if (running) "■" else "↗",
-                    color = if (running) MoghimiVisual.red else MoghimiVisual.void,
-                    fontSize = 22.sp,
-                    fontWeight = FontWeight.Black
+                    letterSpacing = 1.sp
                 )
             }
         }
 
         Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .background(MoghimiVisual.panel, RoundedCornerShape(4.dp))
-                .border(1.dp, MoghimiVisual.line, RoundedCornerShape(4.dp))
-                .padding(14.dp)
+            modifier = Modifier.fillMaxWidth()
+                .clip(RoundedCornerShape(24.dp))
+                .background(
+                    Brush.linearGradient(
+                        listOf(Color(0xFF25223A), Color(0xFF171B2C), Color(0xFF141927))
+                    )
+                )
+                .border(1.dp, Color(0xFF454260), RoundedCornerShape(24.dp))
+                .padding(17.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
-                    Text(
-                        "ACTIVE ROUTE / PATH DATA",
-                        color = MoghimiVisual.primary,
-                        fontSize = 9.sp,
-                        fontWeight = FontWeight.Black,
-                        letterSpacing = 1.3.sp
-                    )
-                    Text(
-                        "مسیر انتخاب‌شده",
-                        color = MoghimiVisual.muted,
-                        fontSize = 11.sp
-                    )
+                    Text("PRIVATE LINK", color = MoghimiStudio.violet, fontSize = 8.sp, fontWeight = FontWeight.Black, letterSpacing = 1.5.sp)
+                    Text(connectionLabel, color = MoghimiStudio.text, fontSize = 18.sp, fontWeight = FontWeight.Bold)
                 }
-                Text(
-                    if (smartConnectEnabled) "AUTO" else "MANUAL",
-                    color = MoghimiVisual.primary,
-                    fontSize = 10.sp,
-                    fontWeight = FontWeight.Black
-                )
+                Box(
+                    Modifier.size(44.dp).clip(CircleShape)
+                        .background(connectionColor.copy(alpha = 0.12f))
+                        .border(1.dp, connectionColor.copy(alpha = 0.45f), CircleShape),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(if (running) "✓" else if (searching) "…" else "↗", color = connectionColor, fontSize = 21.sp, fontWeight = FontWeight.Bold)
+                }
             }
-            Spacer(Modifier.height(9.dp))
+            StudioRouteArtwork(active = running, searching = searching)
             Text(
-                selectedServer?.remarks
-                    ?: if (smartConnectEnabled) "بهترین مسیر پس از سنجش انتخاب می‌شود"
-                    else "یک مسیر از آرشیو انتخاب کن",
-                color = MoghimiVisual.text,
-                fontSize = 16.sp,
-                fontWeight = FontWeight.Bold,
+                selected?.profile?.remarks?.takeIf { it.isNotBlank() }
+                    ?: if (smartMode) "مسیر مناسب با سنجش زنده انتخاب می‌شود" else "یک مسیر از مرکز مسیرها انتخاب کن",
+                color = MoghimiStudio.text,
+                fontSize = 14.sp,
+                fontWeight = FontWeight.SemiBold,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis
             )
             Text(
-                selectedServer?.typeDescription ?: "PROTOCOL / PENDING",
-                color = MoghimiVisual.muted,
-                fontSize = 10.sp,
-                fontWeight = FontWeight.Medium
+                selected?.profile?.configType?.name ?: "انتخاب مسیر خودکار",
+                color = MoghimiStudio.muted,
+                fontSize = 10.sp
             )
-            Spacer(Modifier.height(13.dp))
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .background(MoghimiVisual.deep, RoundedCornerShape(3.dp))
-                    .padding(horizontal = 11.dp, vertical = 10.dp),
-                horizontalArrangement = Arrangement.spacedBy(10.dp)
-            ) {
-                MoghimiTelemetryCell(
+            Row(horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+                StudioModeChip(
                     modifier = Modifier.weight(1f),
-                    label = "REAL PING",
-                    value = pingStatusText,
-                    valueColor = when {
-                        measuredPingMillis != null && measuredPingMillis >= 0L -> MoghimiVisual.mint
-                        uiState.isTesting -> MoghimiVisual.amber
-                        else -> MoghimiVisual.muted
-                    },
+                    selected = smartMode,
+                    title = "انتخاب هوشمند",
+                    subtitle = "SMART",
+                    onClick = { onModeChange(true) }
+                )
+                StudioModeChip(
+                    modifier = Modifier.weight(1f),
+                    selected = !smartMode,
+                    title = "انتخاب دستی",
+                    subtitle = "MANUAL",
                     onClick = {
-                        if (running && !uiState.isTesting) mainViewModel.testCurrentServerRealPing()
+                        onModeChange(false)
+                        onOpenRoutes()
                     }
-                )
-                MoghimiTelemetryCell(
-                    modifier = Modifier.weight(1f),
-                    label = "ROUTE TYPE",
-                    value = selectedServer?.typeDescription?.take(13) ?: "AUTO",
-                    valueColor = MoghimiVisual.primary,
-                    onClick = null
-                )
-                MoghimiTelemetryCell(
-                    modifier = Modifier.weight(1f),
-                    label = "NODES",
-                    value = selectedGroup.rows.size.toString(),
-                    valueColor = MoghimiVisual.text,
-                    onClick = null
                 )
             }
-            Spacer(Modifier.height(12.dp))
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                SignalOutlineAction(
+            Surface(
+                modifier = Modifier.fillMaxWidth().height(58.dp)
+                    .clip(RoundedCornerShape(16.dp))
+                    .clickable(
+                        enabled = !searching,
+                        role = Role.Button,
+                        onClick = onConnect
+                    )
+                    .semantics {
+                        contentDescription = if (running) "قطع اتصال" else "اتصال"
+                        role = Role.Button
+                    },
+                color = if (running) Color(0xFF3B242D) else MoghimiStudio.violet,
+                shape = RoundedCornerShape(16.dp)
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxSize().padding(horizontal = 17.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        if (running) "قطع اتصال" else if (searching) "در حال اتصال…" else "اتصال امن",
+                        modifier = Modifier.weight(1f),
+                        color = if (running) MoghimiStudio.red else Color(0xFF171322),
+                        fontSize = 16.sp,
+                        fontWeight = FontWeight.Black
+                    )
+                    Text(
+                        if (running) "■" else "↗",
+                        color = if (running) MoghimiStudio.red else Color(0xFF171322),
+                        fontSize = 21.sp,
+                        fontWeight = FontWeight.Black
+                    )
+                }
+            }
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                StudioMetric(
                     modifier = Modifier.weight(1f),
-                    label = "انتخاب مسیر",
-                    code = "PATHS",
-                    onClick = {
-                        onSmartConnectChange(false)
-                        onConfigsClick()
-                    }
+                    label = "پینگ واقعی",
+                    value = currentPing,
+                    valueColor = if (ping != null && ping >= 0L) MoghimiStudio.mint else MoghimiStudio.text,
+                    onClick = if (running && !ui.isTesting) onPing else null
                 )
-                SignalOutlineAction(
+                StudioMetric(
                     modifier = Modifier.weight(1f),
-                    label = "همگام‌سازی",
-                    code = "SYNC",
-                    onClick = onCloudSyncClick
+                    label = "مسیرهای موجود",
+                    value = servers.size.toString(),
+                    valueColor = MoghimiStudio.text,
+                    onClick = onOpenRoutes
                 )
             }
         }
 
-        MoghimiQuotaDock(license = license, onAccountClick = onAccountClick)
+        MoghimiStudioQuota(license = license, onClick = onOpenAccount)
 
         Row(
             modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            Box(Modifier.weight(1f).height(1.dp).background(MoghimiVisual.line))
-            Text(
-                "MOGHIMI NETWORK  /  END OF CONTROL SURFACE",
-                modifier = Modifier.padding(horizontal = 8.dp),
-                color = MoghimiVisual.faint,
-                fontSize = 8.sp,
-                fontWeight = FontWeight.Bold,
-                letterSpacing = 0.7.sp
+            StudioShortcut(
+                modifier = Modifier.weight(1f),
+                title = "مدیریت مسیرها",
+                subtitle = "افزودن و انتخاب",
+                code = "01 / ROUTES",
+                onClick = onOpenRoutes
             )
-            Box(Modifier.weight(1f).height(1.dp).background(MoghimiVisual.line))
+            StudioShortcut(
+                modifier = Modifier.weight(1f),
+                title = "حساب و بسته‌ها",
+                subtitle = "اعتبار و فعال‌سازی",
+                code = "02 / ACCOUNT",
+                onClick = onOpenAccount
+            )
         }
-        Spacer(Modifier.height(8.dp))
+        Spacer(Modifier.height(3.dp))
     }
 }
 
 @Composable
-private fun MoghimiRouteModeSelector(
-    smartSelected: Boolean,
-    onSmartClick: () -> Unit,
-    onManualClick: () -> Unit
-) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .background(MoghimiVisual.deep, RoundedCornerShape(4.dp))
-            .border(1.dp, MoghimiVisual.line, RoundedCornerShape(4.dp))
-            .padding(4.dp),
-        horizontalArrangement = Arrangement.spacedBy(5.dp)
-    ) {
-        MoghimiRouteModeSegment(
-            modifier = Modifier.weight(1f),
-            selected = smartSelected,
-            index = "A",
-            title = "هوشمند",
-            subtitle = "انتخاب خودکار مسیر",
-            onClick = onSmartClick
-        )
-        MoghimiRouteModeSegment(
-            modifier = Modifier.weight(1f),
-            selected = !smartSelected,
-            index = "M",
-            title = "دستی",
-            subtitle = "انتخاب از آرشیو",
-            onClick = onManualClick
-        )
+private fun StudioRouteArtwork(active: Boolean, searching: Boolean) {
+    val glow by animateFloatAsState(
+        targetValue = if (active) 1f else if (searching) 0.72f else 0.28f,
+        animationSpec = tween(420, easing = FastOutSlowInEasing),
+        label = "route-art-state"
+    )
+    Canvas(Modifier.fillMaxWidth().height(88.dp)) {
+        val mid = size.height * 0.50f
+        val left = Offset(size.width * 0.06f, mid)
+        val right = Offset(size.width * 0.94f, mid)
+        val first = Offset(size.width * 0.32f, mid - size.height * 0.24f)
+        val second = Offset(size.width * 0.68f, mid + size.height * 0.24f)
+        val path = Path().apply {
+            moveTo(left.x, left.y)
+            cubicTo(first.x * 0.65f, first.y, first.x, first.y, first.x, first.y)
+            cubicTo(size.width * 0.48f, first.y, size.width * 0.50f, second.y, second.x, second.y)
+            cubicTo(size.width * 0.82f, second.y, size.width * 0.88f, mid, right.x, right.y)
+        }
+        drawPath(path, MoghimiStudio.stroke, style = Stroke(width = 2.dp.toPx()))
+        drawPath(path, MoghimiStudio.violet.copy(alpha = 0.28f + glow * 0.66f), style = Stroke(width = 4.dp.toPx()))
+        listOf(left, first, second, right).forEachIndexed { index, point ->
+            val color = when (index) {
+                0, 3 -> MoghimiStudio.blue
+                1 -> MoghimiStudio.violet
+                else -> MoghimiStudio.mint
+            }
+            drawCircle(color.copy(alpha = 0.12f), radius = 12.dp.toPx(), center = point)
+            drawCircle(color.copy(alpha = 0.78f), radius = 4.dp.toPx(), center = point)
+        }
     }
 }
 
 @Composable
-private fun MoghimiRouteModeSegment(
+private fun StudioModeChip(
     modifier: Modifier,
     selected: Boolean,
-    index: String,
     title: String,
     subtitle: String,
     onClick: () -> Unit
 ) {
-    val indicator by animateFloatAsState(
-        if (selected) 1f else 0f,
-        animationSpec = tween(180, easing = FastOutSlowInEasing),
-        label = "route-mode-" + index
-    )
-    Column(
-        modifier = modifier
-            .height(62.dp)
-            .clip(RoundedCornerShape(3.dp))
-            .background(if (selected) MoghimiVisual.raised else Color.Transparent)
-            .clickable(role = Role.RadioButton, onClick = onClick)
-            .padding(horizontal = 10.dp, vertical = 8.dp),
-        verticalArrangement = Arrangement.SpaceBetween
-    ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(
-                index,
-                color = MoghimiVisual.primary,
-                fontSize = 17.sp,
-                fontWeight = FontWeight.Black
-            )
-            Spacer(Modifier.width(8.dp))
-            Text(
-                title,
-                color = if (selected) MoghimiVisual.text else MoghimiVisual.muted,
-                fontSize = 13.sp,
-                fontWeight = FontWeight.Bold
-            )
-        }
-        Text(subtitle, color = MoghimiVisual.faint, fontSize = 10.sp)
-        Box(Modifier.fillMaxWidth().height(2.dp).background(MoghimiVisual.lineSoft)) {
-            Box(
-                Modifier.fillMaxWidth(indicator).height(2.dp).background(MoghimiVisual.primary)
-            )
-        }
-    }
-}
-
-@Composable
-private fun MoghimiSignalTopology(
-    connected: Boolean,
-    connecting: Boolean,
-    serverCount: Int
-) {
-    val active = connected || connecting
-    val accent = when {
-        connected -> MoghimiVisual.mint
-        connecting -> MoghimiVisual.amber
-        else -> MoghimiVisual.primary
-    }
-    if (active) {
-        val transition = rememberInfiniteTransition(label = "signal-flow")
-        val packet by transition.animateFloat(
-            initialValue = 0f,
-            targetValue = 1f,
-            animationSpec = infiniteRepeatable(
-                animation = tween(
-                    durationMillis = if (connecting) 900 else 2700,
-                    easing = LinearEasing
-                )
-            ),
-            label = "signal-packet-position"
+    Surface(
+        modifier = modifier.height(58.dp).clickable(role = Role.RadioButton, onClick = onClick),
+        color = if (selected) Color(0xFF302B49) else Color(0xFF111523),
+        shape = RoundedCornerShape(14.dp),
+        border = androidx.compose.foundation.BorderStroke(
+            1.dp,
+            if (selected) MoghimiStudio.violet.copy(alpha = 0.74f) else MoghimiStudio.strokeSoft
         )
-        MoghimiTopologyCanvas(accent, packet, connected, connecting, serverCount)
-    } else {
-        MoghimiTopologyCanvas(accent, null, connected, connecting, serverCount)
-    }
-}
-
-@Composable
-private fun MoghimiTopologyCanvas(
-    accent: Color,
-    packetProgress: Float?,
-    connected: Boolean,
-    connecting: Boolean,
-    serverCount: Int
-) {
-    Box(
-        modifier = Modifier
-            .fillMaxWidth()
-            .height(224.dp)
-            .background(MoghimiVisual.ground, RoundedCornerShape(4.dp))
-            .border(1.dp, MoghimiVisual.line, RoundedCornerShape(4.dp))
     ) {
-        Canvas(Modifier.fillMaxSize()) {
-            val w = size.width
-            val h = size.height
-            val p0 = Offset(w * 0.13f, h * 0.59f)
-            val p1 = Offset(w * 0.34f, h * 0.18f)
-            val p2 = Offset(w * 0.64f, h * 0.98f)
-            val p3 = Offset(w * 0.87f, h * 0.59f)
-            val route = Path().apply {
-                moveTo(p0.x, p0.y)
-                cubicTo(p1.x, p1.y, p2.x, p2.y, p3.x, p3.y)
-            }
-            val alternate = Path().apply {
-                moveTo(w * 0.13f, h * 0.59f)
-                cubicTo(w * 0.35f, h * 0.80f, w * 0.66f, h * 0.10f, w * 0.87f, h * 0.59f)
-            }
-            val upper = Path().apply {
-                moveTo(w * 0.13f, h * 0.59f)
-                cubicTo(w * 0.32f, h * 0.38f, w * 0.68f, h * 0.37f, w * 0.87f, h * 0.59f)
-            }
-            val grid = 26.dp.toPx()
-            var gx = 0f
-            while (gx < w) {
-                drawLine(MoghimiVisual.line.copy(alpha = 0.22f), Offset(gx, 0f), Offset(gx, h), 0.6.dp.toPx())
-                gx += grid
-            }
-            var gy = 0f
-            while (gy < h) {
-                drawLine(MoghimiVisual.line.copy(alpha = 0.18f), Offset(0f, gy), Offset(w, gy), 0.6.dp.toPx())
-                gy += grid
-            }
-            drawPath(alternate, MoghimiVisual.muted.copy(alpha = 0.16f), style = Stroke(1.dp.toPx()))
-            drawPath(upper, MoghimiVisual.muted.copy(alpha = 0.18f), style = Stroke(1.dp.toPx()))
-            drawPath(route, MoghimiVisual.line, style = Stroke(4.dp.toPx()))
-            drawPath(route, accent.copy(alpha = if (packetProgress != null) 0.86f else 0.33f), style = Stroke(1.7.dp.toPx()))
-
-            val node = 15.dp.toPx()
-            drawRect(
-                color = accent.copy(alpha = 0.9f),
-                topLeft = Offset(p0.x - node / 2f, p0.y - node / 2f),
-                size = Size(node, node),
-                style = Stroke(1.6.dp.toPx())
-            )
-            drawCircle(
-                color = accent.copy(alpha = 0.9f),
-                radius = 8.dp.toPx(),
-                center = Offset(w * 0.5f, h * 0.43f),
-                style = Stroke(1.7.dp.toPx())
-            )
-            drawCircle(color = accent, radius = 3.dp.toPx(), center = Offset(w * 0.5f, h * 0.43f))
-            drawRect(
-                color = accent.copy(alpha = 0.9f),
-                topLeft = Offset(p3.x - node / 2f, p3.y - node / 2f),
-                size = Size(node, node),
-                style = Stroke(1.6.dp.toPx())
-            )
-            packetProgress?.let { t ->
-                val u = 1f - t
-                val point = Offset(
-                    u * u * u * p0.x + 3f * u * u * t * p1.x + 3f * u * t * t * p2.x + t * t * t * p3.x,
-                    u * u * u * p0.y + 3f * u * u * t * p1.y + 3f * u * t * t * p2.y + t * t * t * p3.y
-                )
-                drawCircle(accent.copy(alpha = 0.18f), radius = 13.dp.toPx(), center = point)
-                drawCircle(Color.White, radius = 3.dp.toPx(), center = point)
-            }
-            for (i in 0..8) {
-                val x = w * (0.12f + i * 0.095f)
-                drawLine(
-                    color = MoghimiVisual.muted.copy(alpha = 0.34f),
-                    start = Offset(x, h * 0.87f),
-                    end = Offset(x, h * if (i % 2 == 0) 0.93f else 0.90f),
-                    strokeWidth = 0.8.dp.toPx()
-                )
-            }
-            drawLine(accent.copy(alpha = 0.45f), Offset(w * 0.08f, h * 0.20f), Offset(w * 0.16f, h * 0.20f), 1.dp.toPx())
-            drawLine(accent.copy(alpha = 0.45f), Offset(w * 0.08f, h * 0.20f), Offset(w * 0.08f, h * 0.28f), 1.dp.toPx())
-            drawLine(accent.copy(alpha = 0.45f), Offset(w * 0.92f, h * 0.20f), Offset(w * 0.84f, h * 0.20f), 1.dp.toPx())
-            drawLine(accent.copy(alpha = 0.45f), Offset(w * 0.92f, h * 0.20f), Offset(w * 0.92f, h * 0.28f), 1.dp.toPx())
-        }
-
-        Column(Modifier.align(Alignment.TopStart).padding(12.dp)) {
-            Text(
-                "LIVE ROUTE TOPOLOGY",
-                color = MoghimiVisual.primary,
-                fontSize = 9.sp,
-                fontWeight = FontWeight.Black,
-                letterSpacing = 1.2.sp
-            )
-            Text(
-                when {
-                    connected -> "PATH STABLE"
-                    connecting -> "SCANNING ROUTES"
-                    else -> "AWAITING INITIALIZATION"
-                },
-                color = MoghimiVisual.muted,
-                fontSize = 8.sp,
-                fontWeight = FontWeight.Bold,
-                letterSpacing = 0.8.sp
-            )
-        }
-        Row(
-            modifier = Modifier
-                .align(Alignment.BottomCenter)
-                .fillMaxWidth()
-                .padding(horizontal = 14.dp, vertical = 10.dp),
-            horizontalArrangement = Arrangement.SpaceBetween
+        Column(
+            modifier = Modifier.fillMaxSize().padding(horizontal = 11.dp, vertical = 8.dp),
+            verticalArrangement = Arrangement.Center
         ) {
-            SignalNodeLabel("DEVICE", "LOCAL")
-            SignalNodeLabel("RELAY", if (connected) "ACTIVE" else "GATE")
-            SignalNodeLabel("EXIT", if (serverCount > 0) serverCount.toString() + " PATHS" else "AUTO")
+            Text(subtitle, color = if (selected) MoghimiStudio.violet else MoghimiStudio.faint, fontSize = 7.sp, fontWeight = FontWeight.Black, letterSpacing = 1.sp)
+            Text(title, color = MoghimiStudio.text, fontSize = 11.sp, fontWeight = FontWeight.Bold)
         }
     }
 }
 
 @Composable
-private fun SignalNodeLabel(title: String, detail: String) {
-    Column {
-        Text(title, color = MoghimiVisual.faint, fontSize = 8.sp, fontWeight = FontWeight.Black, letterSpacing = 1.sp)
-        Text(detail, color = MoghimiVisual.text, fontSize = 9.sp, fontWeight = FontWeight.Bold)
-    }
-}
-
-@Composable
-private fun MoghimiTelemetryCell(
+private fun StudioMetric(
     modifier: Modifier,
     label: String,
     value: String,
     valueColor: Color,
     onClick: (() -> Unit)?
 ) {
-    Column(
+    Row(
         modifier = modifier
-            .then(if (onClick != null) Modifier.clickable(role = Role.Button, onClick = onClick) else Modifier)
-            .padding(vertical = 2.dp)
+            .clip(RoundedCornerShape(13.dp))
+            .background(Color(0xFF101523))
+            .border(1.dp, MoghimiStudio.strokeSoft, RoundedCornerShape(13.dp))
+            .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
+            .padding(horizontal = 11.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically
     ) {
-        Text(label, color = MoghimiVisual.faint, fontSize = 8.sp, fontWeight = FontWeight.Black, letterSpacing = 0.8.sp)
-        Text(
-            value,
-            color = valueColor,
-            fontSize = 11.sp,
-            fontWeight = FontWeight.Black,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis
-        )
-    }
-}
-
-@Composable
-private fun SignalOutlineAction(
-    modifier: Modifier,
-    label: String,
-    code: String,
-    onClick: () -> Unit
-) {
-    Surface(
-        modifier = modifier.height(48.dp).clickable(role = Role.Button, onClick = onClick),
-        color = MoghimiVisual.raised,
-        shape = RoundedCornerShape(3.dp),
-        border = androidx.compose.foundation.BorderStroke(1.dp, MoghimiVisual.line)
-    ) {
-        Row(
-            Modifier.fillMaxSize().padding(horizontal = 10.dp),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Text(label, color = MoghimiVisual.text, fontSize = 12.sp, fontWeight = FontWeight.Bold)
-            Text(code, color = MoghimiVisual.primary, fontSize = 9.sp, fontWeight = FontWeight.Black)
+        Column(Modifier.weight(1f)) {
+            Text(label, color = MoghimiStudio.faint, fontSize = 9.sp)
+            Text(value, color = valueColor, fontSize = 13.sp, fontWeight = FontWeight.Black)
         }
+        if (onClick != null) Text("↗", color = MoghimiStudio.violet, fontSize = 15.sp)
     }
 }
 
 @Composable
-private fun MoghimiQuotaDock(
-    license: MoghimiLicenseUiState,
-    onAccountClick: () -> Unit
-) {
-    val freeLimit = license.freeLimitBytes.coerceAtLeast(1L)
-    val totalGranted = (license.freeLimitBytes + license.paidGrantedBytes).coerceAtLeast(1L)
-    val totalRemaining = (license.freeRemainingBytes + license.paidRemainingBytes).coerceAtLeast(0L)
-    val remaining = (totalRemaining.toDouble() / totalGranted.toDouble()).toFloat().coerceIn(0f, 1f)
-    val freeProgress = (license.freeUsedBytes.toDouble() / freeLimit.toDouble()).toFloat().coerceIn(0f, 1f)
-    val paidProgress = (
-        license.paidUsedBytes.toDouble() / license.paidGrantedBytes.coerceAtLeast(1L).toDouble()
-    ).toFloat().coerceIn(0f, 1f)
-    val animatedRemaining by animateFloatAsState(
-        targetValue = remaining,
-        animationSpec = tween(560, easing = FastOutSlowInEasing),
-        label = "data-ledger-total"
-    )
+private fun MoghimiStudioQuota(license: MoghimiLicenseUiState, onClick: () -> Unit) {
+    val granted = (license.freeLimitBytes + license.paidGrantedBytes).coerceAtLeast(1L)
+    val remaining = (license.freeRemainingBytes + license.paidRemainingBytes).coerceAtLeast(0L)
+    val progress = (remaining.toDouble() / granted.toDouble()).toFloat().coerceIn(0f, 1f)
     val status = when {
-        !license.isRegistered -> "UNREGISTERED"
-        !license.networkAvailable || license.error != null -> "CACHED / OFFLINE"
-        license.isLoading && !license.isServerVerified -> "VERIFYING"
-        license.accessAllowed -> "ACTIVE"
-        else -> "EXHAUSTED"
+        !license.isRegistered -> "ثبت‌نشده"
+        !license.networkAvailable || license.error != null -> "آخرین وضعیت ذخیره‌شده"
+        license.accessAllowed -> "فعال"
+        else -> "اعتبار تمام شده"
     }
-    val statusColor = when {
-        !license.isRegistered -> MoghimiVisual.muted
-        !license.networkAvailable || license.error != null -> MoghimiVisual.amber
-        license.accessAllowed -> MoghimiVisual.mint
-        else -> MoghimiVisual.red
-    }
-
     Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .background(MoghimiVisual.panel, RoundedCornerShape(4.dp))
-            .border(1.dp, MoghimiVisual.line, RoundedCornerShape(4.dp))
-            .clickable(role = Role.Button, onClick = onAccountClick)
+        modifier = Modifier.fillMaxWidth()
+            .clip(RoundedCornerShape(20.dp))
+            .background(MoghimiStudio.panel)
+            .border(1.dp, MoghimiStudio.stroke, RoundedCornerShape(20.dp))
+            .clickable(role = Role.Button, onClick = onClick)
             .padding(15.dp)
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
+                Text("DATA BALANCE", color = MoghimiStudio.violet, fontSize = 8.sp, fontWeight = FontWeight.Black, letterSpacing = 1.4.sp)
+                Text(status, color = MoghimiStudio.muted, fontSize = 10.sp)
+            }
+            Text("مشاهده حساب  ↗", color = MoghimiStudio.blue, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+        }
+        Spacer(Modifier.height(7.dp))
+        Row(verticalAlignment = Alignment.Bottom) {
+            Text(
+                if (license.isRegistered) MoghimiLicenseManager.formatBytes(remaining) else "—",
+                color = MoghimiStudio.text,
+                fontSize = 26.sp,
+                fontWeight = FontWeight.Black
+            )
+            Spacer(Modifier.width(7.dp))
+            Text("باقی‌مانده", color = MoghimiStudio.muted, fontSize = 10.sp, modifier = Modifier.padding(bottom = 4.dp))
+        }
+        Spacer(Modifier.height(9.dp))
+        LinearProgressIndicator(
+            progress = { progress },
+            modifier = Modifier.fillMaxWidth().height(5.dp).clip(CircleShape),
+            color = MoghimiStudio.violet,
+            trackColor = MoghimiStudio.strokeSoft
+        )
+        Spacer(Modifier.height(10.dp))
+        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            Column(Modifier.weight(1f)) {
+                Text("رایگان", color = MoghimiStudio.faint, fontSize = 9.sp)
                 Text(
-                    "DATA LEDGER  /  LIVE BALANCE",
-                    color = MoghimiVisual.primary,
-                    fontSize = 9.sp,
-                    fontWeight = FontWeight.Black,
-                    letterSpacing = 1.25.sp
-                )
-                Text(
-                    if (license.isRegistered) "@" + license.username else "حساب دستگاه",
-                    color = MoghimiVisual.text,
+                    if (license.isRegistered) MoghimiLicenseManager.formatBytes(license.freeRemainingBytes) else "—",
+                    color = MoghimiStudio.blue,
                     fontSize = 12.sp,
                     fontWeight = FontWeight.Bold
                 )
             }
-            Text(status, color = statusColor, fontSize = 9.sp, fontWeight = FontWeight.Black)
-        }
-        Spacer(Modifier.height(10.dp))
-        Row(verticalAlignment = Alignment.Bottom) {
-            Text(
-                if (license.isRegistered) MoghimiLicenseManager.formatBytes(totalRemaining) else "—",
-                color = MoghimiVisual.text,
-                fontSize = 28.sp,
-                fontWeight = FontWeight.Black
-            )
-            Spacer(Modifier.width(8.dp))
-            Text("باقی‌مانده", color = MoghimiVisual.muted, fontSize = 11.sp, modifier = Modifier.padding(bottom = 5.dp))
-            Spacer(Modifier.weight(1f))
-            Text(
-                if (license.isRegistered) "کل اعتبار" else "ثبت / بازیابی",
-                color = MoghimiVisual.primary,
-                fontSize = 10.sp,
-                fontWeight = FontWeight.Bold,
-                modifier = Modifier.padding(bottom = 5.dp)
-            )
-        }
-        Spacer(Modifier.height(11.dp))
-        MoghimiDataSegmentBar(progress = animatedRemaining, segments = 28)
-        Spacer(Modifier.height(12.dp))
-        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             Column(Modifier.weight(1f)) {
-                Text("رایگان • باقی‌مانده", color = MoghimiVisual.muted, fontSize = 9.sp)
-                Text(
-                    if (license.isRegistered) MoghimiLicenseManager.formatBytes(license.freeRemainingBytes) else "—",
-                    color = MoghimiVisual.primaryBright,
-                    fontSize = 12.sp,
-                    fontWeight = FontWeight.Black
-                )
-                Text(
-                    "مصرف " + MoghimiLicenseManager.formatBytes(license.freeUsedBytes) +
-                        " از " + MoghimiLicenseManager.formatBytes(license.freeLimitBytes),
-                    color = MoghimiVisual.faint,
-                    fontSize = 8.sp,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-                Spacer(Modifier.height(6.dp))
-                LinearProgressIndicator(
-                    progress = { freeProgress },
-                    modifier = Modifier.fillMaxWidth().height(4.dp).clip(RoundedCornerShape(2.dp)),
-                    color = MoghimiVisual.primary,
-                    trackColor = MoghimiVisual.lineSoft
-                )
-            }
-            Column(Modifier.weight(1f)) {
-                Text("خریداری‌شده • باقی‌مانده", color = MoghimiVisual.muted, fontSize = 9.sp)
+                Text("بسته‌های خریداری‌شده", color = MoghimiStudio.faint, fontSize = 9.sp)
                 Text(
                     if (license.isRegistered) MoghimiLicenseManager.formatBytes(license.paidRemainingBytes) else "—",
-                    color = MoghimiVisual.mint,
+                    color = MoghimiStudio.mint,
                     fontSize = 12.sp,
-                    fontWeight = FontWeight.Black
-                )
-                Text(
-                    "مصرف " + MoghimiLicenseManager.formatBytes(license.paidUsedBytes) +
-                        " از " + MoghimiLicenseManager.formatBytes(license.paidGrantedBytes),
-                    color = MoghimiVisual.faint,
-                    fontSize = 8.sp,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-                Spacer(Modifier.height(6.dp))
-                LinearProgressIndicator(
-                    progress = { paidProgress },
-                    modifier = Modifier.fillMaxWidth().height(4.dp).clip(RoundedCornerShape(2.dp)),
-                    color = MoghimiVisual.mint,
-                    trackColor = MoghimiVisual.lineSoft
+                    fontWeight = FontWeight.Bold
                 )
             }
         }
         if (!license.networkAvailable || license.error != null) {
-            Spacer(Modifier.height(10.dp))
+            Spacer(Modifier.height(7.dp))
             Text(
-                "اطلاعات آخرین همگام‌سازی نمایش داده می‌شود و پس از اتصال تازه خواهد شد.",
-                color = MoghimiVisual.amber,
-                fontSize = 9.sp,
-                lineHeight = 14.sp
+                "همگام‌سازی در دسترس نیست؛ مانده آخرین بررسی نمایش داده می‌شود.",
+                color = MoghimiStudio.amber,
+                fontSize = 9.sp
             )
-        }
-        Spacer(Modifier.height(11.dp))
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(
-                if (license.isRegistered) "مدیریت حساب و بسته‌ها" else "ثبت یا بازیابی حساب",
-                color = MoghimiVisual.text,
-                fontSize = 11.sp,
-                fontWeight = FontWeight.Bold,
-                modifier = Modifier.weight(1f)
-            )
-            Text("OPEN  ↗", color = MoghimiVisual.primary, fontSize = 9.sp, fontWeight = FontWeight.Black)
         }
     }
 }
 
 @Composable
-private fun MoghimiDataSegmentBar(progress: Float, segments: Int) {
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(3.dp)
+private fun StudioShortcut(
+    modifier: Modifier,
+    title: String,
+    subtitle: String,
+    code: String,
+    onClick: () -> Unit
+) {
+    Column(
+        modifier = modifier
+            .clip(RoundedCornerShape(17.dp))
+            .background(MoghimiStudio.panel)
+            .border(1.dp, MoghimiStudio.strokeSoft, RoundedCornerShape(17.dp))
+            .clickable(role = Role.Button, onClick = onClick)
+            .padding(13.dp)
     ) {
-        repeat(segments) { index ->
-            val threshold = (index + 1).toFloat() / segments.toFloat()
-            val active = progress >= threshold
-            Box(
-                modifier = Modifier
-                    .weight(1f)
-                    .height(8.dp)
-                    .background(
-                        if (active) MoghimiVisual.primary else MoghimiVisual.lineSoft,
-                        RoundedCornerShape(1.dp)
-                    )
-            )
-        }
+        Text(code, color = MoghimiStudio.violet, fontSize = 7.sp, fontWeight = FontWeight.Black, letterSpacing = 1.sp)
+        Spacer(Modifier.height(7.dp))
+        Text(title, color = MoghimiStudio.text, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+        Text(subtitle, color = MoghimiStudio.muted, fontSize = 9.sp)
     }
 }
 
 @Composable
-private fun MoghimiSettingsPage(onNavigate: (MainDestination) -> Unit) {
-    val context = LocalContext.current
-    val shortcuts = listOf(
-        MoghimiSettingShortcut("تنظیمات برنامه", "ظاهر، زبان و رفتار برنامه", MainDestination.Settings, "01"),
-        MoghimiSettingShortcut("اشتراک‌ها", "مدیریت و به‌روزرسانی اشتراک‌ها", MainDestination.Subscriptions, "02"),
-        MoghimiSettingShortcut("مسیریابی", "قوانین عبور ترافیک", MainDestination.Routing, "03"),
-        MoghimiSettingShortcut("پروکسی برنامه‌ها", "انتخاب برنامه‌های عبوری از تونل", MainDestination.PerAppProxy, "04"),
-        MoghimiSettingShortcut("پشتیبان‌گیری و بازیابی", "ذخیره یا بازگرداندن اطلاعات", MainDestination.BackupRestore, "05"),
-        MoghimiSettingShortcut("گزارش اتصال", "بررسی رخدادها و خطاهای برنامه", MainDestination.Logcat, "06"),
-        MoghimiSettingShortcut("بررسی به‌روزرسانی", "مشاهدهٔ نسخه‌های جدید", MainDestination.CheckUpdate, "07"),
-        MoghimiSettingShortcut("دربارهٔ برنامه", "اطلاعات مقیمی V2Ray و مجوزها", MainDestination.About, "08")
-    )
+private fun MoghimiStudioRoutes(
+    mainViewModel: MainViewModel,
+    onAction: (MainAction) -> Unit,
+    onOpenAccount: () -> Unit
+) {
+    val ui by mainViewModel.uiState.collectAsStateWithLifecycle()
+    var query by rememberSaveable { mutableStateOf("") }
+    var showImport by remember { mutableStateOf(false) }
+    var showTools by remember { mutableStateOf(false) }
+    var removeTarget by remember { mutableStateOf<ServersCache?>(null) }
+    var actionTarget by remember { mutableStateOf<ServersCache?>(null) }
+    val selectedGroup = ui.selectedGroupId
+    val flow = remember(mainViewModel, selectedGroup) { mainViewModel.serversForGroup(selectedGroup) }
+    val routes by flow.collectAsStateWithLifecycle()
+    val isCloudGroup = selectedGroup == MoghimiCloudSync.CLOUD_GROUP_ID
+    val selectedGroupName = ui.groups.firstOrNull { it.id == selectedGroup }?.remarks
+        ?.takeIf { it.isNotBlank() } ?: if (selectedGroup.isBlank()) "مسیرهای شخصی" else "اشتراک انتخاب‌شده"
+
+    LaunchedEffect(query) {
+        onAction(MainAction.Search(query))
+    }
 
     Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .verticalScroll(rememberScrollState())
+        modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState())
+            .padding(horizontal = 17.dp, vertical = 17.dp),
+        verticalArrangement = Arrangement.spacedBy(13.dp)
+    ) {
+        Row(verticalAlignment = Alignment.Bottom) {
+            Column(Modifier.weight(1f)) {
+                Text("ROUTE LIBRARY  /  02", color = MoghimiStudio.violet, fontSize = 8.sp, fontWeight = FontWeight.Black, letterSpacing = 1.4.sp)
+                Text("مرکز مسیرها", color = MoghimiStudio.text, fontSize = 25.sp, fontWeight = FontWeight.Black, modifier = Modifier.semantics { heading() })
+                Text("مسیرها را انتخاب، بررسی یا مدیریت کن", color = MoghimiStudio.muted, fontSize = 10.sp)
+            }
+            Column(horizontalAlignment = Alignment.End) {
+                Text("NODES", color = MoghimiStudio.faint, fontSize = 8.sp, letterSpacing = 1.sp)
+                Text(routes.size.toString(), color = MoghimiStudio.violet, fontSize = 21.sp, fontWeight = FontWeight.Black)
+            }
+        }
+
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            StudioActionPill(
+                modifier = Modifier.weight(1f),
+                title = "افزودن مسیر",
+                onClick = { showImport = true },
+                strong = true
+            )
+            StudioActionPill(
+                modifier = Modifier.weight(1f),
+                title = "ابزارها",
+                onClick = { showTools = true }
+            )
+        }
+
+        OutlinedTextField(
+            value = query,
+            onValueChange = { query = it },
+            modifier = Modifier.fillMaxWidth(),
+            singleLine = true,
+            label = { Text("جست‌وجوی نام، سرور یا پروتکل") }
+        )
+
+        Text("مجموعه مسیر", color = MoghimiStudio.text, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+        Row(
+            modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+            horizontalArrangement = Arrangement.spacedBy(7.dp)
+        ) {
+            ui.groups.forEach { group ->
+                val selected = group.id == selectedGroup
+                Surface(
+                    modifier = Modifier.clickable(role = Role.Tab) {
+                        query = ""
+                        onAction(MainAction.SelectGroup(group.id))
+                    },
+                    color = if (selected) Color(0xFF302A48) else MoghimiStudio.panel,
+                    shape = RoundedCornerShape(12.dp),
+                    border = androidx.compose.foundation.BorderStroke(
+                        1.dp,
+                        if (selected) MoghimiStudio.violet else MoghimiStudio.strokeSoft
+                    )
+                ) {
+                    Text(
+                        group.remarks.ifBlank { "مسیرهای شخصی" },
+                        modifier = Modifier.padding(horizontal = 13.dp, vertical = 10.dp),
+                        color = if (selected) MoghimiStudio.text else MoghimiStudio.muted,
+                        fontSize = 10.sp,
+                        fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium
+                    )
+                }
+            }
+        }
+
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text(selectedGroupName, color = MoghimiStudio.text, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+                Text(
+                    if (isCloudGroup) "مسیرهای مدیریت‌شده؛ خروجی و اشتراک‌گذاری غیرفعال است"
+                    else "مدیریت مسیرهای شخصی و تست عملکرد",
+                    color = MoghimiStudio.faint,
+                    fontSize = 9.sp
+                )
+            }
+            TextButton(onClick = {
+                if (selectedGroup.isBlank()) onAction(MainAction.UpdateSubscriptions)
+                else onAction(MainAction.UpdateGroupSubscription(selectedGroup))
+            }) {
+                Text("به‌روزرسانی", color = MoghimiStudio.blue, fontSize = 10.sp)
+            }
+        }
+
+        if (routes.isEmpty()) {
+            Column(
+                modifier = Modifier.fillMaxWidth()
+                    .clip(RoundedCornerShape(18.dp))
+                    .background(MoghimiStudio.panel)
+                    .border(1.dp, MoghimiStudio.strokeSoft, RoundedCornerShape(18.dp))
+                    .padding(20.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Text("هیچ مسیری در این مجموعه نیست", color = MoghimiStudio.text, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+                Text("یک لینک، فایل یا پروفایل دستی اضافه کن.", color = MoghimiStudio.muted, fontSize = 10.sp)
+                StudioActionPill(
+                    modifier = Modifier.fillMaxWidth(),
+                    title = "افزودن اولین مسیر",
+                    strong = true,
+                    onClick = { showImport = true }
+                )
+                if (isCloudGroup) {
+                    TextButton(onClick = onOpenAccount) { Text("بررسی وضعیت حساب", color = MoghimiStudio.blue) }
+                }
+            }
+        } else {
+            routes.forEachIndexed { index, route ->
+                MoghimiStudioRouteRow(
+                    route = route,
+                    index = index + 1,
+                    selected = route.guid == ui.selectedGuid,
+                    canShare = !isCloudGroup,
+                    onSelect = { onAction(MainAction.SelectServer(route.guid)) },
+                    onActions = { actionTarget = route }
+                )
+            }
+        }
+
+        Spacer(Modifier.height(4.dp))
+    }
+
+    if (showImport) {
+        AlertDialog(
+            onDismissRequest = { showImport = false },
+            containerColor = MoghimiStudio.panel,
+            title = { Text("افزودن مسیر جدید", color = MoghimiStudio.text, fontWeight = FontWeight.Black) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                    StudioDialogAction("واردکردن از کلیپ‌بورد", "LINK", MoghimiStudio) {
+                        showImport = false
+                        onAction(MainAction.ImportClipboard)
+                    }
+                    StudioDialogAction("اسکن کد QR", "QR", MoghimiStudio) {
+                        showImport = false
+                        onAction(MainAction.ImportQRcode)
+                    }
+                    StudioDialogAction("خواندن فایل", "FILE", MoghimiStudio) {
+                        showImport = false
+                        onAction(MainAction.ImportConfigLocal)
+                    }
+                    StudioDialogAction("ساخت پروفایل دستی", "MANUAL", MoghimiStudio) {
+                        showImport = false
+                        onAction(MainAction.ImportManually(EConfigType.VLESS.value))
+                    }
+                }
+            },
+            confirmButton = { TextButton(onClick = { showImport = false }) { Text("بستن", color = MoghimiStudio.muted) } }
+        )
+    }
+
+    if (showTools) {
+        AlertDialog(
+            onDismissRequest = { showTools = false },
+            containerColor = MoghimiStudio.panel,
+            title = { Text("ابزارهای مدیریت مسیر", color = MoghimiStudio.text, fontWeight = FontWeight.Black) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                    StudioDialogAction("سنجش پینگ همه مسیرها", "PING") {
+                        showTools = false
+                        onAction(MainAction.TestRealAllServers)
+                    }
+                    StudioDialogAction("مرتب‌سازی بر اساس پینگ", "SORT") {
+                        showTools = false
+                        onAction(MainAction.SortByTestResults)
+                    }
+                    StudioDialogAction("حذف مسیرهای تکراری", "DEDUP") {
+                        showTools = false
+                        onAction(MainAction.RemoveDuplicateServers)
+                    }
+                    StudioDialogAction("حذف مسیرهای نامعتبر", "CLEAN") {
+                        showTools = false
+                        onAction(MainAction.RemoveInvalidServers)
+                    }
+                }
+            },
+            confirmButton = { TextButton(onClick = { showTools = false }) { Text("بستن", color = MoghimiStudio.muted) } }
+        )
+    }
+
+    actionTarget?.let { route ->
+        AlertDialog(
+            onDismissRequest = { actionTarget = null },
+            containerColor = MoghimiStudio.panel,
+            title = { Text(route.profile.remarks.ifBlank { "مسیر انتخاب‌شده" }, color = MoghimiStudio.text, fontWeight = FontWeight.Bold) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                    StudioDialogAction("انتخاب این مسیر", "USE") {
+                        actionTarget = null
+                        onAction(MainAction.SelectServer(route.guid))
+                    }
+                    StudioDialogAction("ویرایش مشخصات مسیر", "EDIT") {
+                        actionTarget = null
+                        onAction(MainAction.EditServer(route.guid, route.profile))
+                    }
+                    if (!isCloudGroup) {
+                        StudioDialogAction("کپی لینک اتصال", "COPY") {
+                            actionTarget = null
+                            onAction(MainAction.ShareClipboard(route.guid))
+                        }
+                        StudioDialogAction("نمایش کد QR", "QR") {
+                            actionTarget = null
+                            onAction(MainAction.ShareQRCode(route.guid))
+                        }
+                        StudioDialogAction("کپی اطلاعات کامل", "FULL") {
+                            actionTarget = null
+                            onAction(MainAction.ShareFullContent(route.guid))
+                        }
+                    }
+                    StudioDialogAction("حذف مسیر", "DELETE", destructive = true) {
+                        actionTarget = null
+                        removeTarget = route
+                    }
+                }
+            },
+            confirmButton = { TextButton(onClick = { actionTarget = null }) { Text("تمام", color = MoghimiStudio.muted) } }
+        )
+    }
+
+    removeTarget?.let { route ->
+        AlertDialog(
+            onDismissRequest = { removeTarget = null },
+            containerColor = MoghimiStudio.panel,
+            title = { Text("حذف مسیر", color = MoghimiStudio.text, fontWeight = FontWeight.Black) },
+            text = { Text("مسیر «" + route.profile.remarks + "» حذف شود؟", color = MoghimiStudio.muted) },
+            confirmButton = {
+                TextButton(onClick = {
+                    onAction(MainAction.RemoveServer(route.guid))
+                    removeTarget = null
+                }) { Text("حذف", color = MoghimiStudio.red) }
+            },
+            dismissButton = { TextButton(onClick = { removeTarget = null }) { Text("انصراف", color = MoghimiStudio.muted) } }
+        )
+    }
+}
+
+@Composable
+private fun MoghimiStudioRouteRow(
+    route: ServersCache,
+    index: Int,
+    selected: Boolean,
+    canShare: Boolean,
+    onSelect: () -> Unit,
+    onActions: () -> Unit
+) {
+    val ping = route.testDelayMillis
+    Surface(
+        modifier = Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = onSelect),
+        color = if (selected) Color(0xFF211F38) else MoghimiStudio.panel,
+        shape = RoundedCornerShape(16.dp),
+        border = androidx.compose.foundation.BorderStroke(
+            1.dp,
+            if (selected) MoghimiStudio.violet.copy(alpha = 0.70f) else MoghimiStudio.strokeSoft
+        )
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 13.dp, vertical = 13.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                Text(index.toString().padStart(2, '0'), color = MoghimiStudio.faint, fontSize = 8.sp, fontWeight = FontWeight.Bold)
+                Spacer(Modifier.height(5.dp))
+                Box(
+                    Modifier.size(8.dp).clip(CircleShape)
+                        .background(if (selected) MoghimiStudio.violet else MoghimiStudio.stroke)
+                )
+            }
+            Spacer(Modifier.width(12.dp))
+            Column(Modifier.weight(1f)) {
+                Text(
+                    route.profile.remarks.ifBlank { route.profile.server.orEmpty().ifBlank { "مسیر بدون نام" } },
+                    color = MoghimiStudio.text,
+                    fontSize = 13.sp,
+                    fontWeight = FontWeight.Bold,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+                Text(
+                    route.profile.configType.name + "  •  " + route.profile.server.orEmpty(),
+                    color = MoghimiStudio.muted,
+                    fontSize = 9.sp,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+            Column(horizontalAlignment = Alignment.End) {
+                Text(
+                    if (ping > 0) ping.toString() + " ms" else "—",
+                    color = if (ping > 0) MoghimiStudio.mint else MoghimiStudio.faint,
+                    fontSize = 11.sp,
+                    fontWeight = FontWeight.Black
+                )
+                Text(if (selected) "انتخاب‌شده" else "مسیر", color = MoghimiStudio.faint, fontSize = 8.sp)
+            }
+            Spacer(Modifier.width(7.dp))
+            Box {
+                var menu by remember { mutableStateOf(false) }
+                Text(
+                    "•••",
+                    modifier = Modifier.clip(CircleShape).clickable { menu = true }.padding(9.dp),
+                    color = MoghimiStudio.muted,
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.Black
+                )
+                DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
+                    DropdownMenuItem(
+                        text = { Text("مدیریت مسیر") },
+                        onClick = {
+                            menu = false
+                            onActions()
+                        }
+                    )
+                    DropdownMenuItem(
+                        text = { Text(if (canShare) "اشتراک‌گذاری" else "اطلاعات مسیر") },
+                        onClick = {
+                            menu = false
+                            onActions()
+                        }
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun StudioActionPill(
+    modifier: Modifier,
+    title: String,
+    onClick: () -> Unit,
+    strong: Boolean = false
+) {
+    Surface(
+        modifier = modifier.height(45.dp).clickable(role = Role.Button, onClick = onClick),
+        color = if (strong) MoghimiStudio.violet else MoghimiStudio.panelHigh,
+        shape = RoundedCornerShape(14.dp),
+        border = androidx.compose.foundation.BorderStroke(
+            1.dp,
+            if (strong) MoghimiStudio.violet else MoghimiStudio.stroke
+        )
+    ) {
+        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+            Text(title, color = if (strong) Color(0xFF171322) else MoghimiStudio.text, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+        }
+    }
+}
+
+@Composable
+private fun StudioDialogAction(
+    label: String,
+    code: String,
+    palette: MoghimiStudio,
+    destructive: Boolean = false,
+    onClick: () -> Unit
+) {
+    Surface(
+        modifier = Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = onClick),
+        color = if (destructive) Color(0xFF33202B) else MoghimiStudio.panelHigh,
+        shape = RoundedCornerShape(12.dp),
+        border = androidx.compose.foundation.BorderStroke(
+            1.dp,
+            if (destructive) MoghimiStudio.red.copy(alpha = 0.55f) else MoghimiStudio.strokeSoft
+        )
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = 12.dp, vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(label, modifier = Modifier.weight(1f), color = if (destructive) MoghimiStudio.red else MoghimiStudio.text, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
+            Text(code, color = if (destructive) MoghimiStudio.red else MoghimiStudio.violet, fontSize = 8.sp, fontWeight = FontWeight.Black, letterSpacing = 1.sp)
+        }
+    }
+}
+
+@Composable
+private fun MoghimiStudioControl(onNavigate: (MainDestination) -> Unit) {
+    val entries = listOf(
+        Triple("تنظیمات برنامه", "زبان، ظاهر، رفتار و تنظیمات عمومی", MainDestination.Settings),
+        Triple("اشتراک‌ها", "مدیریت منابع و آدرس‌های اشتراک", MainDestination.Subscriptions),
+        Triple("مسیریابی پیشرفته", "قوانین و مسیرهای ترافیک", MainDestination.Routing),
+        Triple("پراکسی برای برنامه‌ها", "انتخاب برنامه‌های عبوری از تونل", MainDestination.PerAppProxy),
+        Triple("فایل‌ها و دارایی‌ها", "مدیریت فایل‌های کمکی برنامه", MainDestination.UserAssets),
+        Triple("پشتیبان‌گیری و بازیابی", "انتقال یا بازیابی تنظیمات", MainDestination.BackupRestore),
+        Triple("گزارش رویدادها", "بررسی خطاها و رخدادهای فنی", MainDestination.Logcat),
+        Triple("بررسی به‌روزرسانی", "نسخه و وضعیت انتشار", MainDestination.CheckUpdate),
+        Triple("درباره Moghimi", "اطلاعات نسخه و پروژه", MainDestination.About)
+    )
+    Column(
+        modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState())
+            .padding(horizontal = 18.dp, vertical = 18.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        Text("SYSTEM CONSOLE  /  04", color = MoghimiStudio.violet, fontSize = 8.sp, fontWeight = FontWeight.Black, letterSpacing = 1.4.sp)
+        Text("مرکز کنترل", color = MoghimiStudio.text, fontSize = 25.sp, fontWeight = FontWeight.Black, modifier = Modifier.semantics { heading() })
+        Text("هر بخش از سیستم را از یک نقطه مدیریت کن.", color = MoghimiStudio.muted, fontSize = 10.sp)
+
+        Column(
+            modifier = Modifier.fillMaxWidth()
+                .clip(RoundedCornerShape(20.dp))
+                .background(MoghimiStudio.panel)
+                .border(1.dp, MoghimiStudio.stroke, RoundedCornerShape(20.dp))
+                .padding(horizontal = 14.dp, vertical = 5.dp)
+        ) {
+            entries.forEachIndexed { index, entry ->
+                Column {
+                    Row(
+                        modifier = Modifier.fillMaxWidth().clickable(role = Role.Button) { onNavigate(entry.third) }
+                            .padding(vertical = 13.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text((index + 1).toString().padStart(2, '0'), color = MoghimiStudio.violet, fontSize = 9.sp, fontWeight = FontWeight.Black)
+                        Spacer(Modifier.width(13.dp))
+                        Column(Modifier.weight(1f)) {
+                            Text(entry.first, color = MoghimiStudio.text, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                            Text(entry.second, color = MoghimiStudio.faint, fontSize = 9.sp)
+                        }
+                        Text("↗", color = MoghimiStudio.blue, fontSize = 16.sp)
+                    }
+                    if (index != entries.lastIndex) {
+                        Box(Modifier.fillMaxWidth().height(1.dp).background(MoghimiStudio.strokeSoft))
+                    }
+                }
+            }
+        }
+        Text(
+            "تنظیمات تخصصی همچنان از مسیر اصلی سیستم اجرا می‌شوند؛ موتور اتصال و مجوزهای اندروید در این بخش دست‌کاری نمی‌شوند.",
+            color = MoghimiStudio.faint,
+            fontSize = 9.sp,
+            lineHeight = 15.sp
+        )
+        Spacer(Modifier.height(5.dp))
+    }
+}
+
+@Composable
+private fun MoghimiStudioHelp() {
+    Column(
+        modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState())
             .padding(horizontal = 18.dp, vertical = 18.dp),
         verticalArrangement = Arrangement.spacedBy(13.dp)
     ) {
-        Text(
-            "SYSTEM / PARAMETERS  03",
-            color = MoghimiVisual.primary,
-            fontSize = 9.sp,
-            fontWeight = FontWeight.Black,
-            letterSpacing = 1.45.sp
-        )
-        Text(
-            "کنسول سیستم",
-            color = MoghimiVisual.text,
-            fontSize = 25.sp,
-            fontWeight = FontWeight.Black,
-            modifier = Modifier.semantics { heading() }
-        )
-        Text("کنترل اجزای داخلی و رفتار شبکه", color = MoghimiVisual.muted, fontSize = 12.sp)
-        Spacer(Modifier.height(2.dp))
-        shortcuts.forEach { item ->
-            MoghimiSettingsRow(item) { onNavigate(item.destination) }
-        }
-        MoghimiSettingsRow(
-            MoghimiSettingShortcut("کانال تلگرام", "@Moghimi_v2ray", MainDestination.About, "TG")
-        ) {
-            runCatching {
-                context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://t.me/Moghimi_v2ray")))
-            }
-        }
-        Spacer(Modifier.height(3.dp))
+        Text("PROJECT CARE  /  05", color = MoghimiStudio.violet, fontSize = 8.sp, fontWeight = FontWeight.Black, letterSpacing = 1.4.sp)
+        Text("پشتیبانی و ارتباط", color = MoghimiStudio.text, fontSize = 25.sp, fontWeight = FontWeight.Black, modifier = Modifier.semantics { heading() })
+        Text("راهنما، ارتباط با تیم و حمایت از ادامه توسعه", color = MoghimiStudio.muted, fontSize = 10.sp)
         MoghimiSupportSettingsSection()
-        Spacer(Modifier.height(18.dp))
-    }
-}
-
-private data class MoghimiSettingShortcut(
-    val title: String,
-    val summary: String,
-    val destination: MainDestination,
-    val index: String
-)
-
-@Composable
-private fun MoghimiSettingsRow(item: MoghimiSettingShortcut, onClick: () -> Unit) {
-    Surface(
-        modifier = Modifier
-            .fillMaxWidth()
-            .height(68.dp)
-            .clickable(role = Role.Button, onClick = onClick),
-        shape = RoundedCornerShape(3.dp),
-        color = MoghimiVisual.panel,
-        border = androidx.compose.foundation.BorderStroke(1.dp, MoghimiVisual.line)
-    ) {
-        Row(
-            modifier = Modifier.fillMaxSize().padding(horizontal = 13.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Text(
-                item.index,
-                color = MoghimiVisual.primary,
-                fontSize = 12.sp,
-                fontWeight = FontWeight.Black
-            )
-            Spacer(Modifier.width(13.dp))
-            Column(Modifier.weight(1f)) {
-                Text(item.title, color = MoghimiVisual.text, fontSize = 13.sp, fontWeight = FontWeight.Bold)
-                Text(item.summary, color = MoghimiVisual.muted, fontSize = 10.sp)
-            }
-            Text("↗", color = MoghimiVisual.primary, fontSize = 17.sp, fontWeight = FontWeight.Black)
-        }
-    }
-}
-
-@Composable
-private fun MoghimiLockedConfigsPage(onProfileClick: () -> Unit) {
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(MoghimiVisual.void)
-            .padding(24.dp),
-        horizontalAlignment = Alignment.Start,
-        verticalArrangement = Arrangement.Center
-    ) {
-        Text("ACCESS / 403", color = MoghimiVisual.amber, fontSize = 10.sp, fontWeight = FontWeight.Black, letterSpacing = 1.5.sp)
-        Spacer(Modifier.height(12.dp))
-        Text("سهمیه به پایان رسیده", color = MoghimiVisual.text, fontSize = 24.sp, fontWeight = FontWeight.Black)
-        Spacer(Modifier.height(8.dp))
-        Text(
-            "برای جلوگیری از مصرف خارج از سهمیه، فهرست مسیرها تا فعال‌شدن دسترسی بارگذاری نمی‌شود.",
-            color = MoghimiVisual.muted,
-            fontSize = 13.sp,
-            lineHeight = 21.sp
-        )
-        Spacer(Modifier.height(22.dp))
-        Surface(
-            modifier = Modifier.fillMaxWidth().height(54.dp).clickable(role = Role.Button, onClick = onProfileClick),
-            color = MoghimiVisual.primary,
-            shape = RoundedCornerShape(3.dp)
-        ) {
-            Box(contentAlignment = Alignment.Center) {
-                Text("مشاهده سهمیه و فعال‌سازی", color = MoghimiVisual.void, fontSize = 14.sp, fontWeight = FontWeight.Black)
-            }
-        }
+        Spacer(Modifier.height(5.dp))
     }
 }
