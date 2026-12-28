@@ -134,7 +134,7 @@ dark_scheme = """private val DarkColor = darkColorScheme(
     surfaceVariant = Color(0xFF20281A),
     onSurfaceVariant = Color(0xFFADB69C),
     outline = Color(0xFF73815E),
-    outlineVariant = Color(0xFF35402A),
+    outlineVariant = Color(0xFF5A6D47),
     inverseSurface = Color(0xFFE8EBDD),
     inverseOnSurface = Color(0xFF10140D),
     inversePrimary = Color(0xFF526D13),
@@ -857,7 +857,7 @@ private fun ServerListItem(
             )
             .border(
                 1.dp,
-                if (isSelected) Color(0xFFC8FF38).copy(alpha = 0.75f) else Color(0xFF35402A),
+                if (isSelected) Color(0xFFC8FF38).copy(alpha = 0.75f) else Color(0xFF5A6D47),
                 RoundedCornerShape(3.dp)
             )
             .clip(RoundedCornerShape(3.dp))
